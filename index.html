@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b6e75">
+<title>Site samples tracker</title>
+<meta name="claude:search" content="Concrete lab technician app: sign in, update whether you are at the plant or on site, record trucks, slump and cylinders, log pickup, and see each technician's site payments for the month. English and Arabic.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+/* layout: single phone column, tabs per task */
+:root{--bg:#eef1f2;--card:#fff;--fg:#17242b;--mut:#5b6b73;--line:#cfd8dc;--accent:#0b6e75;--on:#fff;--ok:#1f7a45;--warn:#9a6200;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181c;--card:#1a252b;--fg:#e6edef;--mut:#9db0b8;--line:#33444d;--accent:#4fc0c7;--on:#06262a;--ok:#6fd297;--warn:#f0b755;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10181c;--card:#1a252b;--fg:#e6edef;--mut:#9db0b8;--line:#33444d;--accent:#4fc0c7;--on:#06262a;--ok:#6fd297;--warn:#f0b755;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif;font-size:15px;line-height:1.5}
+main{max-width:520px;margin:auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0}
+p{margin:0}.mut{color:var(--mut);font-size:13px}
+nav{display:flex;gap:6px;margin:14px 0}nav button{flex:1;padding-inline:4px;font-size:14px}
+button,input,select{font:inherit;color:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:9px 10px;min-width:0;width:100%}
+button{cursor:pointer;font-weight:500}button:disabled{opacity:.5}
+button.main,button[aria-selected="true"],button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:grid;gap:3px;font-size:13px;color:var(--mut)}label input,label select{color:var(--fg);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;display:grid;gap:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.truck{border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px}.chk input{width:20px;height:20px;flex:none}
+.tag{font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:99px;padding:1px 9px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.row>div{min-width:0;overflow-wrap:anywhere}
+.row button{width:auto;flex:none}
+.big{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+summary{cursor:pointer}
+img.th{width:64px;height:64px;object-fit:cover;border-radius:6px}
+a{color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}.stats b{font-size:22px;display:block}
+</style>
+</head><body>
+<main>
+  <div class="row"><h1 id="h1"></h1><button data-a="lang" id="lang"></button></div>
+  <p class="mut" id="sub"></p>
+  <div id="who"></div>
+  <nav id="nav"></nav>
+  <div id="view"></div>
+  <p id="msg" role="status"></p>
+</main>
+<script src="config.js"></script>
+<script>
+const API=window.API_URL||'', LIVE=!!API, H=36e5, BOSS='Manager';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>Date.now();
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem('st-'+k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem('st-'+k,JSON.stringify(v));return true}catch(e){return false}};
+let lang=load('lang','en');
+const L=(en,ar)=>lang==='ar'?ar:en;
+const ST={get plant(){return L('At plant','في المصنع')},get onway(){return L('On the way','في الطريق')},get site(){return L('At site','في الموقع')},get back(){return L('Returning','راجع')}};
+
+/* ---------- pay rules ---------- */
+const BIG=200;                                   // a technician's share of 200 m3 or more counts as 2 sites
+const payFor=n=>n<2?0:15+25*(n-2);               // per day: 1st site 0, 2nd 15, each later one 25 SAR
+const dayOf=t=>new Date(t+3*H).toISOString().slice(0,10); // Riyadh day
+function earnings(recs,month){
+  const sites={};
+  for(const r of recs){const day=dayOf(r.made);if(!day.startsWith(month))continue;
+    const k=day+'|'+String(r.code||r.site).trim().toLowerCase();
+    const g=sites[k]||(sites[k]={day,site:r.site,qty:0,who:new Set()});
+    g.qty=Math.max(g.qty,+r.qty||0);[r.by,...(r.co||[])].forEach(n=>g.who.add(n))}
+  const out={};
+  for(const g of Object.values(sites)){const share=g.qty/g.who.size,units=share>=BIG?2:1;
+    for(const n of g.who){const t=out[n]||(out[n]={days:{},units:0,sar:0});
+      const d=t.days[g.day]||(t.days[g.day]={units:0,list:[]});
+      d.units+=units;d.list.push({site:g.site,share,units,with:g.who.size-1})}}
+  for(const t of Object.values(out))for(const d of Object.values(t.days)){d.sar=payFor(d.units);t.units+=d.units;t.sar+=d.sar}
+  return out;
+}
+
+/* ---------- data ---------- */
+const demo=()=>({
+ techs:[['Tawqeer','plant',90],['Shoaib','plant',35],['Zain','site',120],['Noreen','onway',15],['Saeed','back',10],['Turab','plant',20]].map(([name,s,m])=>({name,role:name==='Turab'?'collector':'tech',s,since:now()-m*6e4,note:s==='plant'?'':'Example site'})),
+ recs:[['e1','Zain',[],'Example site A','EX-01',80,26],['e2','Zain',[],'Example site B','EX-02',420,25],['e3','Zain',['Saeed'],'Example site C','EX-03',400,24]]
+  .map(([id,by,co,site,code,qty,h])=>({id,by,co,site,code,qty,cls:'C35',loc:'',made:now()-h*H,trucks:[{no:'101',slump:'120',cyl:4,checked:true,photo:''}]}))});
+let db=load(LIVE?'db':'demo',null)||(LIVE?{techs:[],recs:[]}:demo());
+let me=load(LIVE?'me':'demo-me',null);          // {name,role,token}
+let queue=load('queue',[]), names=load('names',[]), lastSync=load('lastSync',0), syncing=false;
+const persist=()=>{const a=store(LIVE?'db':'demo',db),b=store('queue',queue);if(!a||!b)say(L('Phone storage is full. Connect to the internet now so nothing is lost.','مساحة الموبايل مليانة. افتح النت دلوقتي عشان مفيش حاجة تضيع.'),true)};
+const tech=n=>db.techs.find(t=>t.name===n);
+const boss=()=>me?.role==='manager', collector=()=>me?.role==='collector';
+
+// The same change the server makes, applied on the phone at once.
+function applyLocal(o,by){
+  const move=(t,s,note)=>{if(t){t.s=s;t.since=o.at;t.note=s==='plant'?'':note||t.note}};
+  const r=db.recs.find(x=>x.id===(o.rec?.id||o.id));
+  if(o.type==='status')move(tech(by),o.s,o.note);
+  if(o.type==='send')move(tech(o.name),'onway',o.note);
+  if(o.type==='atplant')move(tech(o.name),'plant');
+  if(o.type==='add'&&!tech(o.name))db.techs.push({name:o.name,role:'tech',s:'plant',since:o.at,note:''});
+  if(o.type==='pour'&&!r){db.recs.push({...o.rec,by,made:o.at});move(tech(by),'site',o.rec.site)}
+  if(o.type==='step'&&r&&!r[o.step]){r[o.step]=o.at;r[o.step+'By']=by}
+  if(o.type==='delete')db.recs=db.recs.filter(x=>x.id!==o.id);
+}
+function act(op){
+  op.at=now();applyLocal(op,me.name);
+  if(LIVE)queue.push({token:me.token,by:me.name,op});
+  persist();sync();
+}
+async function call(body){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify(body),signal:c.signal});return await r.json()}finally{clearTimeout(t)}
+}
+const busy=()=>!!document.querySelector('details[open]')||['INPUT','SELECT'].includes(document.activeElement?.tagName)||(tab==='pour'&&me);
+async function sync(){
+  if(!LIVE||!me||syncing)return;syncing=true;status_();
+  try{
+    while(queue.length){
+      const q=queue[0],res=await call({action:'op',token:q.token,op:q.op});
+      if(res.error==='server')throw new Error(res.detail);
+      if(res.error==='auth'){queue.shift();say(L('An entry could not be sent. Sign in again and re-enter it.','في تسجيل ما اتبعتش. ادخل تاني وسجله من جديد.'),true)}
+      else{queue.shift();if(res.error)say(L('The server refused an entry: ','السيرفر رفض تسجيل: ')+(res.detail||res.error),true)}
+      persist();
+    }
+    const who=me,d=await call({action:'sync',token:who.token});
+    if(me!==who)return;
+    if(d.error==='auth'){me=null;store('me',null);render();return}
+    if(d.error)throw new Error(d.detail||d.error);
+    db={techs:d.techs,recs:d.recs};for(const q of queue)applyLocal(q.op,q.by);
+    lastSync=now();store('lastSync',lastSync);persist();
+    if(!busy())render();
+  }catch(e){/* no signal: entries stay queued */}
+  finally{syncing=false;status_()}
+}
+
+/* ---------- screens ---------- */
+let tab='team', note='', month=dayOf(now()).slice(0,7), armed='';
+const blank=()=>({no:'',slump:'',cyl:'',checked:false,photo:''});
+const newDraft=()=>({trucks:[blank()],loc:'',co:[]});
+let draft=newDraft();
+let sticky=false;
+function say(t,keep){if(!keep&&sticky&&!t)return;sticky=!!keep;const m=$('#msg');m.textContent=t;m.className=keep?'bad':'ok'}
+const fmt=t=>new Date(t).toLocaleString(L('en-GB','ar-EG-u-nu-latn'),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Riyadh'});
+const hrs=(a,b)=>((b-a)/H).toFixed(1);
+const ago=t=>{const m=Math.max(0,Math.round((now()-t)/6e4)),h=L(' h ',' س '),u=L(' min',' د');return m<60?m+u:Math.floor(m/60)+h+m%60+u};
+const total=r=>r.trucks.reduce((s,t)=>s+(+t.cyl||0),0);
+const suggest=q=>q<=100?6:q<=200?8:10;
+const sar=n=>n+L(' SAR',' ريال');
+function recState(r){
+  if(!r.picked){const a=(now()-r.made)/H;return a>48?['bad',L('Over 48 h, still on site','عدّت 48 ساعة ولسه في الموقع')]:a>=16?['warn',L('Ready for pickup','جاهزة للاستلام')]:['ok',L('On site','في الموقع')]}
+  const a=(r.picked-r.made)/H;
+  if(a>48)return['bad',L('Moved after 48 h','اتنقلت بعد 48 ساعة')];
+  if(((r.arrived||now())-r.picked)/H>4)return['bad',L('Transport over 4 h','النقل أكتر من 4 ساعات')];
+  if(a<16)return['warn',L('Moved early, check set time','اتنقلت بدري، راجع زمن الشك')];
+  return['ok',r.demold?L('Demoulded','اتفكت'):r.arrived?L('In lab','في المعمل'):L('In transit','في الطريق')];
+}
+const locLink=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">${L('Open location on map','افتح الموقع على الخريطة')}</a>`:`<span class="mut">${l?esc(l):L('No location','مفيش لوكيشن')}</span>`;
+function head(r){const[c,t]=recState(r);return `<div class="row"><div><h2>${esc(r.site)}</h2><p class="mut">${esc(r.code)} · ${esc(r.cls)} · ${esc(r.qty)} m³ · ${total(r)} ${L('cylinders','سلندر')}</p></div></div><div><span class="tag ${c}">${t}</span></div>`}
+function photos(r){return r.trucks.filter(t=>t.photo).map(t=>/^https:\/\//.test(t.photo)?`<a href="${esc(t.photo)}" target="_blank" rel="noopener">${L('Photo, truck','صورة عربية')} ${esc(t.no||'-')}</a> `:`<img class="th" alt="${L('Slump photo','صورة السلمب')}" src="${esc(t.photo)}"> `).join('')}
+
+function loginView(){
+  const list=LIVE?names:[...db.techs.map(t=>t.name),BOSS];
+  if(!LIVE)return `<div class="card"><h2>${L('Who are you?','انت مين؟')}</h2>${list.map(n=>`<button data-a="demologin" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+  return `<div class="card"><h2>${L('Sign in','تسجيل الدخول')}</h2>
+   <label>${L('Name','الاسم')}<select id="u">${list.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label>
+   <label>${L('PIN','الرقم السري')}<input id="pin" type="password" inputmode="numeric" autocomplete="current-password"></label>
+   <button class="main" data-a="login">${L('Sign in','دخول')}</button></div>`;
+}
+function teamView(){
+  const mine=tech(me.name), samplers=db.techs.filter(t=>t.role==='tech'), q=samplers.filter(t=>t.s==='plant').sort((a,b)=>a.since-b.since);
+  const mineCard=mine?`<div class="card"><h2>${L('My status','حالتي')}</h2><label>${L('Site or truck no.','اسم الموقع أو رقم العربية')}<input id="note" value="${esc(note)}"></label><div class="two">${Object.keys(ST).map(k=>`<button data-a="me" data-s="${k}" aria-pressed="${mine.s===k}">${ST[k]}</button>`).join('')}</div></div>`:'';
+  const dispatch=boss()?`<div class="card"><h2>${L('Send a technician','ابعت فني')}</h2><label>${L('Next site','الموقع الجاي')}<input id="note" value="${esc(note)}"></label><button class="main" data-a="send" data-n="${esc(q[0]?.name||'')}" ${q.length?'':'disabled'}>${q.length?L('Send ','ابعت ')+esc(q[0].name):L('Nobody at the plant','مفيش حد في المصنع')}</button></div>`:'';
+  const line=(t,i)=>`<div class="row"><div><b>${i!=null?i+1+' - ':''}<bdi>${esc(t.name)}</bdi></b><p class="mut">${t.note?'<bdi>'+esc(t.note)+'</bdi> · ':''}<bdi>${ago(t.since)}</bdi></p></div>${boss()?(t.s==='plant'?`<button data-a="send" data-n="${esc(t.name)}">${L('Send','ابعت')}</button>`:`<button data-a="atplant" data-n="${esc(t.name)}">${L('Back at plant','رجع المصنع')}</button>`):''}</div>`;
+  const group=(s,list,num)=>`<div class="card"><h2>${ST[s]} (${list.length})</h2>${list.map((t,i)=>line(t,num?i:null)).join('')||`<p class="mut">${L('None','مفيش')}</p>`}</div>`;
+  return mineCard+dispatch+group('plant',q,true)+['back','onway','site'].map(s=>group(s,samplers.filter(t=>t.s===s))).join('')+
+   db.techs.filter(t=>t.role==='collector').map(t=>`<div class="card"><h2>${L('Cylinder pickup','استلام السلندرات')}</h2><div class="row"><div><b>${esc(t.name)}</b><p class="mut">${ST[t.s]||''}${t.note?' · '+esc(t.note):''} · ${ago(t.since)}</p></div>${boss()&&t.s!=='plant'?`<button data-a="atplant" data-n="${esc(t.name)}">${L('Back at plant','رجع المصنع')}</button>`:''}</div></div>`).join('')+
+   (boss()?`<div class="card"><h2>${L('Add technician','إضافة فني')}</h2><div class="two"><label>${L('Name','الاسم')}<input id="newname"></label><label>${L('PIN (4 digits)','رقم سري (4 أرقام)')}<input id="newpin" inputmode="numeric"></label></div><button data-a="add">${L('Add','إضافة')}</button></div>`:'');
+}
+function pourView(){
+  const f=(k,l,type='text')=>`<label>${l}<input id="f-${k}" data-k="${k}" type="${type}" ${type==='number'?'inputmode="decimal" min="0"':''} value="${esc(draft[k])}"></label>`;
+  return `<div class="card">${f('site',L('Site name','اسم الموقع'))}<div class="two">${f('code',L('Site code','كود الموقع'))}${f('qty',L('Total site quantity (m³)','كمية الموقع كلها (م³)'),'number')}${f('cls',L('Strength class (C..)','الرتبة (C..)'))}${f('mix',L('Cement content (optional)','العيار (اختياري)'),'number')}</div>
+  <p class="mut" id="sug"></p>
+  <p class="mut">${L('Another technician with you on this site? Tick the name. Only one of you records it.','في فني تاني معاك في نفس الموقع؟ علّم على اسمه، وواحد بس منكم اللي يسجل.')}</p>
+  <div class="two">${db.techs.filter(t=>t.role==='tech'&&t.name!==me.name).map(t=>`<label class="chk"><input type="checkbox" data-co="${esc(t.name)}" ${draft.co.includes(t.name)?'checked':''}>${esc(t.name)}</label>`).join('')}</div></div>
+  <div class="card"><h2>${L('Trucks','العربيات')}</h2>${draft.trucks.map((t,i)=>`<div class="truck">
+   <div class="two"><label>${L('Truck no.','رقم العربية')}<input id="no${i}" data-t="${i}" data-k="no" value="${esc(t.no)}"></label>
+   <label>${L('Slump (mm)','السلمب (مم)')}<input id="sl${i}" data-t="${i}" data-k="slump" type="number" inputmode="numeric" value="${esc(t.slump)}"></label>
+   <label>${L('Cylinders','عدد السلندرات')}<input id="cy${i}" data-t="${i}" data-k="cyl" type="number" inputmode="numeric" min="0" value="${esc(t.cyl)}"></label>
+   <label class="chk"><input id="ck${i}" data-t="${i}" data-k="checked" type="checkbox" ${t.checked?'checked':''}> ${L('Truck checked','اتشيكت فعلي')}</label></div>
+   <label>${L('Slump photo','صورة السلمب')}<input id="ph${i}" data-photo="${i}" type="file" accept="image/*" capture="environment"></label>
+   ${t.photo?`<img class="th" alt="${L('Slump photo','صورة السلمب')}" src="${esc(t.photo)}">`:''}</div>`).join('')}
+   <button data-a="truck">${L('+ Add truck','+ عربية كمان')}</button></div>
+  <div class="card"><button data-a="gps">${L('Get my location','حدد مكاني')}</button>
+   <label>${L('Or paste a map link','أو الصق لينك الخريطة')}<input id="f-loc" data-k="loc" value="${esc(draft.loc)}" placeholder="https://maps.google.com/..."></label>
+   <button class="main" data-a="save">${L('Save and record sampling time','حفظ وتسجيل وقت العينات')}</button></div>`;
+}
+function pickView(){
+  const list=db.recs.filter(r=>!r.demold).sort((a,b)=>a.made-b.made);
+  const btn=r=>{const s=!r.picked?['picked',L('I collected the cylinders','استلمت العينات')]:!r.arrived?['arrived',L('Arrived at lab','وصلت المعمل')]:['demold',L('Demoulded','اتفكت')];return `<button class="main" data-a="step" data-s="${s[0]}" data-id="${esc(r.id)}">${s[1]}</button>`};
+  return list.length?list.map(r=>`<div class="card">${head(r)}<p>${L('Made','اتعملت')} ${fmt(r.made)} · ${esc(r.by)} · ${L('age','بقالها')} <b>${hrs(r.made,now())} ${L('h','ساعة')}</b></p>${locLink(r.loc)}${btn(r)}</div>`).join(''):`<div class="card">${L('No samples waiting.','مفيش عينات مستنية.')}</div>`;
+}
+function recsView(){
+  const n=f=>db.recs.filter(f).length;
+  return `<div class="stats"><div><b>${n(r=>!r.picked)}</b>${L('On site','في الموقع')}</div><div><b class="warn">${n(r=>recState(r)[0]==='warn')}</b>${L('Follow up','متابعة')}</div><div><b class="bad">${n(r=>recState(r)[0]==='bad')}</b>${L('Out of limits','مخالفة')}</div></div>`+
+  ([...db.recs].sort((a,b)=>b.made-a.made).slice(0,60).map(r=>`<div class="card">${head(r)}
+   <p>${L('Sampled','الصب')}: ${fmt(r.made)} (${esc([r.by,...(r.co||[])].join(' + '))})${r.picked?`<br>${L('Collected','الاستلام')}: ${fmt(r.picked)} · ${L('after','بعد')} ${hrs(r.made,r.picked)} ${L('h','ساعة')} (${esc(r.pickedBy)})`:''}${r.arrived?`<br>${L('At lab','المعمل')}: ${fmt(r.arrived)} · ${L('transport','النقل')} ${hrs(r.picked||r.arrived,r.arrived)} ${L('h','ساعة')}`:''}${r.demold?`<br>${L('Demoulded','الفك')}: ${fmt(r.demold)} · ${L('age','العمر')} ${hrs(r.made,r.demold)} ${L('h','ساعة')}`:''}</p>
+   <p class="mut">${r.trucks.map(t=>`${L('Truck','عربية')} ${esc(t.no||'-')}: ${L('slump','سلمب')} ${esc(t.slump||'-')}، ${esc(t.cyl||0)} ${L('cylinders','سلندر')}، ${t.checked?L('checked','اتشيكت'):L('not checked','ماتشيكتش')}`).join('<br>')}</p>
+   <div>${photos(r)}</div>${locLink(r.loc)}<button data-a="copy" data-id="${esc(r.id)}">${L('Copy message for the group','انسخ رسالة للجروب')}</button>
+   ${boss()?`<button data-a="del" data-id="${esc(r.id)}">${armed===r.id?L('Tap again to delete','دوس تاني للمسح'):L('Delete this record','امسح التسجيل ده')}</button>`:''}</div>`).join('')||`<div class="card">${L('No records yet.','مفيش سجلات لسه.')}</div>`);
+}
+function payView(){
+  const all=earnings(db.recs,month), d=new Date(month+'-01T00:00:00Z'), cur=dayOf(now()).slice(0,7);
+  const prev=new Date(Date.UTC(+cur.slice(0,4),+cur.slice(5)-2,1)).toISOString().slice(0,7);
+  const pick=`<div class="two" style="margin-bottom:12px">${[[cur,L('This month','الشهر ده')],[prev,L('Last month','الشهر اللي فات')]].map(([m,l])=>`<button data-a="month" data-s="${m}" aria-pressed="${m===month}">${l}</button>`).join('')}</div>`;
+  const days=t=>Object.entries(t.days).sort().reverse().map(([day,x])=>`<div class="truck"><div class="row"><b>${day}</b><b>${sar(x.sar)}</b></div><p class="mut">${x.list.map(s=>`<bdi>${esc(s.site)}</bdi> · ${Math.round(s.share)} m³${s.with?L(' (shared)',' (مقسوم)'):''}${s.units===2?L(' · counts as 2',' · بموقعين'):''}`).join('<br>')}</p></div>`).join('');
+  const rule=`<p class="mut">${L('Per day: 1st site 0, 2nd 15 SAR, 3rd and later 25 SAR each. A share of 200 m³ or more counts as 2 sites.','في اليوم: أول موقع مفيش، التاني 15 ريال، والتالت وكل اللي بعده 25. لو نصيبك 200 م³ أو أكتر يتحسب موقعين.')}</p>`;
+  const zero={days:{},units:0,sar:0};
+  if(!boss()){const t=all[me.name]||zero;return pick+`<div class="card"><p class="mut">${esc(me.name)} · ${d.toISOString().slice(0,7)}</p><p class="big">${sar(t.sar)}</p><p>${t.units} ${L('sites counted','موقع محسوب')} · ${Object.keys(t.days).length} ${L('days','يوم')}</p>${rule}${days(t)}</div>`}
+  const list=db.techs.filter(t=>t.role==='tech');
+  return pick+`<div class="card"><p class="mut">${L('Total for all technicians','إجمالي الفنيين')} · <bdi>${month}</bdi></p><p class="big">${sar(list.reduce((s,t)=>s+(all[t.name]?.sar||0),0))}</p>${rule}</div>`+
+   list.map(t=>{const x=all[t.name]||zero;return `<details class="card"><summary><bdi><b>${esc(t.name)}</b></bdi> · <bdi>${sar(x.sar)}</bdi> · <bdi>${x.units} ${L('sites','موقع')}</bdi></summary>${days(x)}</details>`}).join('');
+}
+function status_(){
+  const s=$('#sub');
+  if(!LIVE){s.textContent=L('Test version with example data. Nothing is shared.','نسخة تجريبية ببيانات أمثلة، ومفيش حاجة بتتشارك.');s.className='mut';return}
+  if(queue.length){s.textContent=queue.length+L(' waiting to be sent',' تسجيل لسه ما اتبعتش');s.className='warn';return}
+  s.textContent=syncing?L('Updating…','بيحدّث…'):lastSync?L('Last update ','آخر تحديث ')+fmt(lastSync):'';s.className='mut';
+}
+function hint(){const e=$('#sug');if(!e)return;const q=+draft.qty,s=draft.trucks.reduce((a,t)=>a+(+t.cyl||0),0);e.textContent=q>0?L(`Suggested about ${suggest(q)} cylinders. Recorded: ${s}.`,`المقترح حوالي ${suggest(q)} سلندر. المسجل: ${s}.`):L('Enter the quantity to see a suggested cylinder count.','اكتب الكمية يظهر العدد المقترح للسلندرات.')}
+function render(){
+  const m=$('main');m.dir=L('ltr','rtl');m.lang=lang;
+  $('#h1').textContent=L('Site samples tracker','متابعة عينات الموقع');$('#lang').textContent=L('عربي','English');status_();
+  $('#who').innerHTML=me?`<button data-a="logout">${esc(me.name)} · ${L('Sign out','خروج')}</button>`:'';
+  if(!me){$('#nav').innerHTML='';$('#view').innerHTML=loginView();return}
+  const T=[['team',boss()?L('Team','الفنيين'):L('My status','حالتي')]];
+  if(boss())T.push(['recs',L('Records','السجلات')],['pay',L('Payments','المستحقات')]);
+  else if(collector())T.push(['pick',L('Pickup','الاستلام')]);
+  else T.push(['pour',L('New pour','صبة جديدة')],['pay',L('My pay','مستحقاتي')]);
+  if(!T.some(([k])=>k===tab))tab='team';
+  $('#nav').innerHTML=T.map(([k,l])=>`<button data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
+  $('#view').innerHTML={team:teamView,pour:pourView,pick:pickView,recs:recsView,pay:payView}[tab]();hint();
+}
+
+document.addEventListener('input',e=>{if(e.target.id==='note'){note=e.target.value;return}const d=e.target.dataset;
+  if(d.co){draft.co=draft.co.filter(n=>n!==d.co);if(e.target.checked)draft.co.push(d.co);return}
+  if(!d.k)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;(d.t!=null?draft.trucks[d.t]:draft)[d.k]=v;hint()});
+document.addEventListener('change',e=>{const i=e.target.dataset.photo,f=e.target.files?.[0];if(i==null||!f)return;const t=draft.trucks[i],img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{const k=Math.min(1,640/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);t.photo=c.toDataURL('image/jpeg',.6);URL.revokeObjectURL(u);render()};
+  img.onerror=()=>say(L('Could not read that photo. Try another one.','الصورة ما اتقرتش. جرب صورة تانية.'));img.src=u});
+async function getNames(){try{const r=await call({action:'names'});if(r.names){names=r.names;store('names',names);if(!me)render()}}catch(e){if(!names.length)say(L('No connection. Connect to the internet to sign in the first time.','مفيش نت. أول دخول لازم يكون والنت شغال.'))}}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const{tab:t,a,id,s,n}=b.dataset;say('');
+  if(a==='lang'){lang=L('ar','en');store('lang',lang);render();return}
+  if(t){tab=t;note='';armed='';render();sync();return}
+  if(a==='demologin'){me={name:n,role:n===BOSS?'manager':tech(n).role};store('demo-me',me);tab='team';draft=newDraft();render()}
+  if(a==='login'){b.disabled=true;say(L('Signing in…','بيدخل…'));
+    try{const r=await call({action:'login',name:$('#u').value,pin:$('#pin').value.trim()});
+      if(r.token){me=r;store('me',me);tab='team';draft=newDraft();say('');sticky=false;render();sync()}
+      else say(r.error==='locked'?L('Too many wrong tries. Wait 10 minutes.','محاولات غلط كتير. استنى 10 دقايق.'):r.error==='pin'?L('Wrong PIN.','الرقم السري غلط.'):L('Server error. Try again.','مشكلة في السيرفر. جرب تاني.'))
+    }catch(err){say(L('No connection. Try again.','مفيش نت. جرب تاني.'))}b.disabled=false}
+  if(a==='logout'){me=null;store(LIVE?'me':'demo-me',null);render();if(LIVE)getNames()}
+  if(a==='me'){act({type:'status',s,note:note.trim()});note='';render()}
+  if(a==='send'){if(!note.trim())return say(L('Write the next site first.','اكتب الموقع الجاي الأول.'));act({type:'send',name:n,note:note.trim()});note='';render()}
+  if(a==='atplant'){act({type:'atplant',name:n});render()}
+  if(a==='add'){const v=$('#newname').value.trim(),pin=$('#newpin').value.trim();if(!v||v===BOSS||v.includes(',')||tech(v))return say(L('Enter a new, unused name.','اكتب اسم جديد مش مستخدم.'));
+    if(!/^\d{4,8}$/.test(pin))return say(L('The PIN needs 4 to 8 digits.','الرقم السري من 4 لـ 8 أرقام.'));act({type:'add',name:v,pin});render()}
+  if(a==='truck'){draft.trucks.push(blank());render()}
+  if(a==='gps'){const fail=()=>say(L('Could not get your location. Allow location access, or paste a map link.','اللوكيشن ما اتحددش. اسمح بالموقع أو الصق لينك الخريطة.'));
+    if(!navigator.geolocation)return fail();say(L('Finding your location…','بيحدد مكانك…'));
+    navigator.geolocation.getCurrentPosition(p=>{draft.loc=`https://maps.google.com/?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`;say('');render()},fail,{enableHighAccuracy:true,timeout:20000})}
+  if(a==='save'){if(!draft.site?.trim()||!(+draft.qty>0))return say(L('Enter the site name and quantity first.','اكتب اسم الموقع والكمية الأول.'));
+    if(!draft.trucks.some(x=>+x.cyl>0))return say(L('Record cylinders for at least one truck.','سجل سلندرات في عربية واحدة على الأقل.'));
+    const rec={...draft,site:draft.site.trim(),code:(draft.code||'').trim(),cls:draft.cls||'',mix:draft.mix||'',id:'r'+now()+'-'+Math.random().toString(36).slice(2,6)};
+    draft=newDraft();note='';tab='team';act({type:'pour',rec});render();say(L('Saved.','اتحفظت.'))}
+  if(a==='step'){act({type:'step',id,step:s});render()}
+  if(a==='del'){if(armed!==id){armed=id;render();return}armed='';act({type:'delete',id});render()}
+  if(a==='month'){month=s;render()}
+  if(a==='copy'){const r=db.recs.find(x=>x.id===id),x=`${L('Samples','عينات')}: ${r.site} (${r.code||'-'})\n${r.cls||''} - ${r.qty} m3 - ${total(r)} ${L('cylinders','سلندر')}\n${L('Sampled','وقت العمل')}: ${fmt(r.made)} - ${r.by}\n${r.loc||''}`;
+    const no=()=>say(x);navigator.clipboard?navigator.clipboard.writeText(x).then(()=>say(L('Copied. Paste it in the group.','اتنسخت. الصقها في الجروب.')),no):no()}
+});
+render();
+if(LIVE){if(me)sync();else getNames();addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(sync,45000)}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body></html>

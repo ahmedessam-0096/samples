@@ -32,6 +32,23 @@ label{display:grid;gap:3px;font-size:13px;color:var(--mut)}label input,label sel
 .row button{width:auto;flex:none}
 .big{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
 summary{cursor:pointer}
+.btns{display:flex;gap:6px;flex:none}.btns button{width:auto}
+.tm{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}.tm button{width:auto;padding-block:9px}
+details.more{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:8px}details.more summary{font-size:13px;color:var(--accent)}
+#report{direction:ltr;padding:12px max(16px,env(safe-area-inset-left,0px)) 40px}
+.rbar{display:flex;gap:8px;margin-bottom:8px;max-width:520px}.rhelp{margin-bottom:10px}.rscroll{overflow-x:auto}
+.paper{background:#fff;color:#000;width:281mm;margin:0 0 16px;font-family:Cambria,Georgia,"Times New Roman",serif;font-size:10px}
+.paper table{border-collapse:collapse;width:100%;table-layout:fixed}
+.paper td,.paper th{border:1px solid #000;padding:1px 4px;text-align:center;font-size:10px;font-weight:700;overflow-wrap:anywhere}
+.paper .ban{background:#ffed00;border:1px solid #000;text-align:center;font-weight:700;font-size:15px;padding:2px;position:relative}.ban span{position:absolute;right:6px;font-size:10px;top:5px}
+.paper .hd td{height:21mm;font-weight:400;font-size:11px;text-align:center}.paper .hd .big2{font-size:15px}.paper .hd .sm{font-size:9px}.paper .hd td.co{width:33%}.paper .hd td.lg{width:15%}.paper .hd img{height:19mm;display:block;margin:auto}
+.paper .info td,.paper .info th{height:6.2mm}.paper .info th{background:#fff}.paper .info td{text-align:center}
+.paper .grid th{background:#c6e0a3;height:10mm;font-size:9px}.paper .grid td{height:7mm}.paper .grid td.rem{font-size:9px}
+.paper .sign{display:flex;justify-content:space-between;padding:5px 60px 4px;font-size:11px;font-weight:700}
+.paper .rev td{height:5mm;font-size:8px;color:#000}
+.paper .dhead td{height:15mm;font-size:11px;font-weight:400}.paper .dhead img{height:13mm;max-width:100%}.paper .tn td{background:#e8e8e8;text-align:left;font-size:11px;height:6.5mm}.paper .tot td{background:#f3f3f3}.paper .grid td.l{text-align:left}.paper .blk{break-inside:avoid;margin-bottom:5mm}.paper .sub{font-size:9px;font-weight:400}
+@page{size:A4 landscape;margin:6mm}
+@media print{html,body{background:#fff!important}main,.rbar,.rhelp{display:none!important}#report{padding:0!important}.rscroll{overflow:visible!important}.paper{margin:0;width:auto;break-after:page}.paper:last-child{break-after:auto}.paper,.paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 img.th{width:64px;height:64px;object-fit:cover;border-radius:6px}
 a{color:var(--accent)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center}
@@ -46,9 +63,10 @@ a{color:var(--accent)}
   <div id="view"></div>
   <p id="msg" role="status"></p>
 </main>
+<div id="report" hidden></div>
 <script src="config.js"></script>
 <script>
-const API=window.API_URL||'', LIVE=!!API, H=36e5, BOSS='Manager';
+const API=window.API_URL||'', LIVE=!!API, H=36e5, BOSS='Manager', QC_ENGINEER='Ahmed Alshehabi';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now();
@@ -61,7 +79,7 @@ const ST={get plant(){return L('At plant','في المصنع')},get onway(){retu
 /* ---------- pay rules ---------- */
 const BIG=200;                                   // a technician's share of 200 m3 or more counts as 2 sites
 const payFor=n=>n<2?0:15+25*(n-2);               // per day: 1st site 0, 2nd 15, each later one 25 SAR
-const dayOf=t=>new Date(t+3*H).toISOString().slice(0,10); // Riyadh day
+const dayOf=t=>new Date(t+10*H).toISOString().slice(0,10); // work day: 5 PM to 5 PM Riyadh time, named after the date it ends on
 function earnings(recs,month){
   const sites={};
   for(const r of recs){const day=dayOf(r.made);if(!day.startsWith(month))continue;
@@ -85,19 +103,22 @@ const demo=()=>({
 let db=load(LIVE?'db':'demo',null)||(LIVE?{techs:[],recs:[]}:demo());
 let me=load(LIVE?'me':'demo-me',null);          // {name,role,token}
 let queue=load('queue',[]), names=load('names',[]), lastSync=load('lastSync',0), syncing=false;
-const persist=()=>{const a=store(LIVE?'db':'demo',db),b=store('queue',queue);if(!a||!b)say(L('Phone storage is full. Connect to the internet now so nothing is lost.','مساحة الموبايل مليانة. افتح النت دلوقتي عشان مفيش حاجة تضيع.'),true)};
+const slim=()=>({techs:db.techs,recs:db.recs.map(r=>({...r,trucks:r.trucks.map(t=>({...t,photo:String(t.photo||'').startsWith('data:')?'':t.photo,cph:String(t.cph||'').startsWith('data:')?'':t.cph}))}))});
+const persist=()=>{const a=store(LIVE?'db':'demo',slim()),b=store('queue',queue);if(!a||!b)say(L('Phone storage is full. Connect to the internet now so nothing is lost.','مساحة الموبايل مليانة. افتح النت دلوقتي عشان مفيش حاجة تضيع.'),true)};
 const tech=n=>db.techs.find(t=>t.name===n);
 const boss=()=>me?.role==='manager', collector=()=>me?.role==='collector';
 
 // The same change the server makes, applied on the phone at once.
 function applyLocal(o,by){
-  const move=(t,s,note)=>{if(t){t.s=s;t.since=o.at;t.note=s==='plant'?'':note||t.note}};
+  const move=(t,s,note)=>{if(t){t.s=s;t.since=o.at;t.note=s==='plant'?'':note||t.note;if(s==='onway')t.depart=o.at}};
   const r=db.recs.find(x=>x.id===(o.rec?.id||o.id));
   if(o.type==='status')move(tech(by),o.s,o.note);
   if(o.type==='send')move(tech(o.name),'onway',o.note);
   if(o.type==='atplant')move(tech(o.name),'plant');
   if(o.type==='add'&&!tech(o.name))db.techs.push({name:o.name,role:'tech',s:'plant',since:o.at,note:''});
-  if(o.type==='pour'&&!r){db.recs.push({...o.rec,by,made:o.at});move(tech(by),'site',o.rec.site)}
+  if(o.type==='pour'&&!r){db.recs.push({...o.rec,co:[...(o.rec.co||[])],trucks:o.rec.trucks.map(t=>({...t})),by,made:o.at});move(tech(by),'site',o.rec.site)}
+  if(o.type==='finish'&&r&&r.by===by){r.meta={...(r.meta||{}),finished:o.at};move(tech(by),'back')}
+  if(o.type==='addtrucks'&&r&&r.by===by){if(r.meta&&r.meta.finished){const m0={...r.meta};delete m0.finished;r.meta=m0}const have=new Set(r.trucks.map(t=>t.tid));o.trucks.forEach(t=>{if(!have.has(t.tid))r.trucks.push({...t})});if(o.qty>0)r.qty=o.qty;if(o.co)r.co=[...o.co];if(o.loc)r.loc=o.loc;if(o.meta){const m={...(r.meta||{})};Object.entries(o.meta).forEach(([k,v])=>{if(v&&(k!=='depart'||!m.depart))m[k]=v});r.meta=m}}
   if(o.type==='step'&&r&&!r[o.step]){r[o.step]=o.at;r[o.step+'By']=by}
   if(o.type==='delete')db.recs=db.recs.filter(x=>x.id!==o.id);
 }
@@ -134,9 +155,17 @@ async function sync(){
 
 /* ---------- screens ---------- */
 let tab='team', note='', month=dayOf(now()).slice(0,7), armed='';
-const blank=()=>({no:'',slump:'',cyl:'',checked:false,photo:''});
-const newDraft=()=>({trucks:[blank()],loc:'',co:[]});
-let draft=newDraft();
+const META=['structure','pump','cemType','locText'];
+const hhmm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Riyadh'});
+const blank=()=>({no:'',qty:'',slump:'',temp:'',cyl:'',checked:false,photo:'',cph:'',plant:'',batch:'',arr:'',st:'',fin:'',ref:'',rem:''});
+const moreOpen=new Set();
+const newDraft=()=>({trucks:[blank()],loc:'',co:[],rid:''});
+const getDraft=n=>{const d=n&&load('draft-'+n,null);return d&&Array.isArray(d.trucks)&&d.trucks.length?{...newDraft(),...d}:newDraft()};
+let draft=getDraft(me?.name), dt=0;
+const saveDraft=()=>{if(!me)return;if(!store('draft-'+me.name,draft))say(L('Phone storage is full. Tap Save trucks now so nothing is lost.','مساحة الموبايل مليانة. دوس حفظ العربيات دلوقتي عشان مفيش حاجة تضيع.'),true)};
+const keepDraft=()=>{clearTimeout(dt);dt=setTimeout(saveDraft,400)};
+const isFilled=t=>!!(t.no||t.qty||t.slump||t.temp||t.cyl||t.photo||t.cph||t.checked||t.plant||t.batch||t.st||t.fin||t.ref||t.rem);
+const unsaved=()=>draft.trucks.some(isFilled)||(!draft.rid&&!!(draft.site||draft.qty));
 let sticky=false;
 function say(t,keep){if(!keep&&sticky&&!t)return;sticky=!!keep;const m=$('#msg');m.textContent=t;m.className=keep?'bad':'ok'}
 const fmt=t=>new Date(t).toLocaleString(L('en-GB','ar-EG-u-nu-latn'),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Riyadh'});
@@ -155,7 +184,8 @@ function recState(r){
 }
 const locLink=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">${L('Open location on map','افتح الموقع على الخريطة')}</a>`:`<span class="mut">${l?esc(l):L('No location','مفيش لوكيشن')}</span>`;
 function head(r){const[c,t]=recState(r);return `<div class="row"><div><h2>${esc(r.site)}</h2><p class="mut">${esc(r.code)} · ${esc(r.cls)} · ${esc(r.qty)} m³ · ${total(r)} ${L('cylinders','سلندر')}</p></div></div><div><span class="tag ${c}">${t}</span></div>`}
-function photos(r){return r.trucks.filter(t=>t.photo).map(t=>/^https:\/\//.test(t.photo)?`<a href="${esc(t.photo)}" target="_blank" rel="noopener">${L('Photo, truck','صورة عربية')} ${esc(t.no||'-')}</a> `:`<img class="th" alt="${L('Slump photo','صورة السلمب')}" src="${esc(t.photo)}"> `).join('')}
+function photos(r){const one=(u,lab,t)=>/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${lab} ${esc(t.no||'-')}</a> `:`<img class="th" alt="${lab}" src="${esc(u)}"> `;
+  return r.trucks.map(t=>(t.photo?one(t.photo,L('Slump photo, truck','صورة السلمب، عربية'),t):'')+(t.cph?one(t.cph,L('Cylinders photo, truck','صورة السلندرات، عربية'),t):'')).join('')}
 
 function loginView(){
   const list=LIVE?names:[...db.techs.map(t=>t.name),BOSS];
@@ -176,23 +206,111 @@ function teamView(){
    (boss()?`<div class="card"><h2>${L('Add technician','إضافة فني')}</h2><div class="two"><label>${L('Name','الاسم')}<input id="newname"></label><label>${L('PIN (4 digits)','رقم سري (4 أرقام)')}<input id="newpin" inputmode="numeric"></label></div><button data-a="add">${L('Add','إضافة')}</button></div>`:'');
 }
 function pourView(){
-  const f=(k,l,type='text')=>`<label>${l}<input id="f-${k}" data-k="${k}" type="${type}" ${type==='number'?'inputmode="decimal" min="0"':''} value="${esc(draft[k])}"></label>`;
-  return `<div class="card">${f('site',L('Site name','اسم الموقع'))}<div class="two">${f('code',L('Site code','كود الموقع'))}${f('qty',L('Total site quantity (m³)','كمية الموقع كلها (م³)'),'number')}${f('cls',L('Strength class (C..)','الرتبة (C..)'))}${f('mix',L('Cement content (optional)','العيار (اختياري)'),'number')}</div>
+  const locked=!!draft.rid, rec=locked&&db.recs.find(x=>x.id===draft.rid);
+  const f=(k,l,type='text',lock)=>`<label>${l}<input id="f-${k}" data-k="${k}" type="${type}" ${type==='number'?'inputmode="decimal" min="0"':''} ${lock&&locked?'readonly':''} value="${esc(draft[k])}"></label>`;
+  const open=locked?`<div class="card"><h2>${L('Open site','موقع مفتوح')}: <bdi>${esc(draft.site)}</bdi></h2><p>${L('Saved so far','اتحفظ لحد دلوقتي')}: <b>${rec?rec.trucks.length:0}</b> ${L('trucks','عربية')} · <b>${rec?total(rec):0}</b> ${L('cylinders','سلندر')}</p><p class="mut">${L('Add the next trucks below, then tap Save trucks again. Nothing you saved is lost.','ضيف العربيات الجاية تحت، وبعدين دوس حفظ العربيات تاني. اللي اتحفظ مش هيضيع.')}</p><button data-a="newsite">${armed==='newsite'?L('Tap again to discard unsaved trucks','دوس تاني عشان تمسح العربيات اللي ما اتحفظتش'):L('Start a new site','ابدأ موقع جديد')}</button></div>`:'';
+  const mine=db.recs.filter(x=>x.by===me.name&&x.id!==draft.rid&&!x.picked&&now()-x.made<30*H).sort((a,b)=>b.made-a.made);
+  const list=mine.length?`<div class="card"><h2>${L('My sites from the last day','مواقعي في آخر يوم')}</h2>${mine.map(x=>`<div class="row"><div><b><bdi>${esc(x.site)}</bdi></b> ${x.meta&&x.meta.finished?`<span class="tag ok">${L('Finished','خلص')}</span>`:''}<p class="mut">${x.trucks.length} ${L('trucks','عربية')} · ${total(x)} ${L('cylinders','سلندر')} · ${fmt(x.made)}</p></div><div class="btns"><button data-a="open" data-id="${esc(x.id)}">${armed==='open-'+x.id?L('Tap again to discard','دوس تاني للمسح'):L('Add trucks','ضيف عربيات')}</button><button data-a="report" data-id="${esc(x.id)}">${L('Report','تقرير')}</button></div></div>`).join('')}</div>`:'';
+  const tr=(t,i)=>`<div class="truck">
+   <div class="two"><label>${L('Truck no.','رقم العربية')}<input id="no${i}" data-t="${i}" data-k="no" value="${esc(t.no)}"></label>
+   <label>${L('Qty (m³)','الكمية (م³)')}<input id="qt${i}" data-t="${i}" data-k="qty" type="number" inputmode="decimal" min="0" value="${esc(t.qty)}"></label>
+   <label>${L('Slump (mm)','السلمب (مم)')}<input id="sl${i}" data-t="${i}" data-k="slump" type="number" inputmode="numeric" value="${esc(t.slump)}"></label>
+   <label>${L('Concrete temp (°C)','حرارة الخرسانة (°C)')}<input id="tp${i}" data-t="${i}" data-k="temp" type="number" inputmode="decimal" value="${esc(t.temp)}"></label>
+   <label>${L('Cylinders','عدد السلندرات')}<input id="cy${i}" data-t="${i}" data-k="cyl" type="number" inputmode="numeric" min="0" value="${esc(t.cyl)}"></label>
+   <label class="chk"><input id="ck${i}" data-t="${i}" data-k="checked" type="checkbox" ${t.checked?'checked':''}> ${L('Truck checked','اتشيكت فعلي')}</label></div>
+   <label>${L('Slump photo (required if the truck is checked)','صورة السلمب (إجبارية لو العربية اتشيكت)')}<input id="ph${i}" data-photo="${i}" type="file" accept="image/*" capture="environment"></label>
+   ${t.photo?`<img class="th" alt="${L('Slump photo','صورة السلمب')}" src="${esc(t.photo)}">`:''}
+   <label>${L('Cylinders photo (required if cylinders were made)','صورة السلندرات (إجبارية لو اتعمل سلندرات)')}<input id="cp${i}" data-photo="${i}" data-pk="cph" type="file" accept="image/*" capture="environment"></label>
+   ${t.cph?`<img class="th" alt="${L('Cylinders photo','صورة السلندرات')}" src="${esc(t.cph)}">`:''}
+   <details class="more" data-i="${i}" ${moreOpen.has(i)?'open':''}><summary>${L('More details for the report','تفاصيل زيادة للتقرير')}</summary>
+    <div class="two"><label>${L('Plant no.','رقم المحطة')}<input id="pl${i}" data-t="${i}" data-k="plant" value="${esc(t.plant)}"></label>
+    <label>${L('Batch time','وقت الخلط')}<input id="bt${i}" data-t="${i}" data-k="batch" type="time" value="${esc(t.batch)}"></label>
+    <label>${L('Arrival time','وقت الوصول')}<input id="ar${i}" data-t="${i}" data-k="arr" type="time" value="${esc(t.arr)}"></label>
+    <div class="tm"><label>${L('Starting time','بدء التفريغ')}<input id="st${i}" data-t="${i}" data-k="st" type="time" value="${esc(t.st)}"></label><button data-a="now" data-t="${i}" data-k="st">${L('Now','دلوقتي')}</button></div>
+    <div class="tm"><label>${L('Finishing time','انتهاء التفريغ')}<input id="fn${i}" data-t="${i}" data-k="fin" type="time" value="${esc(t.fin)}"></label><button data-a="now" data-t="${i}" data-k="fin">${L('Now','دلوقتي')}</button></div>
+    <label>${L('Cyl. reference','مرجع السلندرات')}<input id="rf${i}" data-t="${i}" data-k="ref" value="${esc(t.ref)}"></label></div>
+    <label>${L('Remarks','ملاحظات')}<input id="rm${i}" data-t="${i}" data-k="rem" value="${esc(t.rem)}"></label></details></div>`;
+  return list+open+`<div class="card">${f('site',L('Site name','اسم الموقع'),'text',1)}<div class="two">${f('code',L('Site code','كود الموقع'),'text',1)}${f('qty',L('Total site quantity (m³)','كمية الموقع كلها (م³)'),'number')}${f('cls',L('Strength class (C..)','الرتبة (C..)'),'text',1)}${f('mix',L('Cement quantity (kg/m³)','كمية الأسمنت (كجم/م³)'),'number',1)}</div>
+  <div class="two">${f('locText',L('Location','الموقع (عنوان)'))}${f('structure',L('Structure','العنصر الإنشائي'))}${f('pump',L('Pump no.','رقم المضخة'))}${f('cemType',L('Cement type','نوع الأسمنت'))}</div>
   <p class="mut" id="sug"></p>
   <p class="mut">${L('Another technician with you on this site? Tick the name. Only one of you records it.','في فني تاني معاك في نفس الموقع؟ علّم على اسمه، وواحد بس منكم اللي يسجل.')}</p>
   <div class="two">${db.techs.filter(t=>t.role==='tech'&&t.name!==me.name).map(t=>`<label class="chk"><input type="checkbox" data-co="${esc(t.name)}" ${draft.co.includes(t.name)?'checked':''}>${esc(t.name)}</label>`).join('')}</div></div>
-  <div class="card"><h2>${L('Trucks','العربيات')}</h2>${draft.trucks.map((t,i)=>`<div class="truck">
-   <div class="two"><label>${L('Truck no.','رقم العربية')}<input id="no${i}" data-t="${i}" data-k="no" value="${esc(t.no)}"></label>
-   <label>${L('Slump (mm)','السلمب (مم)')}<input id="sl${i}" data-t="${i}" data-k="slump" type="number" inputmode="numeric" value="${esc(t.slump)}"></label>
-   <label>${L('Cylinders','عدد السلندرات')}<input id="cy${i}" data-t="${i}" data-k="cyl" type="number" inputmode="numeric" min="0" value="${esc(t.cyl)}"></label>
-   <label class="chk"><input id="ck${i}" data-t="${i}" data-k="checked" type="checkbox" ${t.checked?'checked':''}> ${L('Truck checked','اتشيكت فعلي')}</label></div>
-   <label>${L('Slump photo','صورة السلمب')}<input id="ph${i}" data-photo="${i}" type="file" accept="image/*" capture="environment"></label>
-   ${t.photo?`<img class="th" alt="${L('Slump photo','صورة السلمب')}" src="${esc(t.photo)}">`:''}</div>`).join('')}
+  <div class="card"><h2>${locked?L('Next trucks','العربيات الجاية'):L('Trucks','العربيات')}</h2>${draft.trucks.map(tr).join('')}
    <button data-a="truck">${L('+ Add truck','+ عربية كمان')}</button></div>
   <div class="card"><button data-a="gps">${L('Get my location','حدد مكاني')}</button>
    <label>${L('Or paste a map link','أو الصق لينك الخريطة')}<input id="f-loc" data-k="loc" value="${esc(draft.loc)}" placeholder="https://maps.google.com/..."></label>
-   <button class="main" data-a="save">${L('Save and record sampling time','حفظ وتسجيل وقت العينات')}</button></div>`;
+   <button class="main" data-a="save">${L('Save trucks','حفظ العربيات')}</button>
+   ${locked?`<button data-a="finish">${L('Finish site','إنهاء الموقع')}</button>`:''}
+   <p class="mut">${L('Sampling time is recorded the first time you save this site. What you type is also kept on this phone until you save it.','وقت العينات بيتسجل أول مرة تحفظ فيها الموقع. واللي بتكتبه بيتحفظ على الموبايل لحد ما تدوس حفظ.')}</p></div>`;
 }
+const RLOGO="data:image/jpeg;base64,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";
+function reportHTML(r){
+  const m=r.meta||{}, rows=r.trucks, pages=Math.max(1,Math.ceil(rows.length/15)), e=esc;
+  const date=new Date(r.made).toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'});
+  const first=rows.find(t=>t.arr), actual=first?first.arr:hhmm(r.made), tech=[r.by,...(r.co||[])].join(' & ');
+  const sheet=p=>{
+    const part=rows.slice(p*15,p*15+15);
+    const body=Array.from({length:15},(_,i)=>{const t=part[i]||{};return `<tr><td><b>${p*15+i+1}</b></td><td>${e(t.no)}</td><td>${e(t.qty)}</td><td>${e(t.plant)}</td><td>${e(t.batch)}</td><td>${e(t.arr)}</td><td>${e(t.st)}</td><td>${e(t.fin)}</td><td>${e(t.slump)}</td><td>${e(t.temp)}</td><td>${e(t.cyl)}</td><td>${e(t.ref)}</td><td class="rem">${e(t.rem)}</td></tr>`}).join('');
+    return `<section class="paper"><div class="ban">CONCRETE TESTING${pages>1?`<span>${p+1} / ${pages}</span>`:''}</div>
+    <table class="hd"><tr><td class="co"><b class="big2">Alodhaib Factory</b><br><b>Concrete Ready Mix, Block</b><br><b>Owner Majid Mohamed Alodhaib</b><br><b class="sm">License No. 1010235060</b></td>
+    <td class="std"><b>1-Sampling Freshly Mixed Concrete ASTM C-172<br>2-Tempreture of Fresh Concrete ASTM C-1064<br>3-Slump Of Concrete SASO 379 / ASTM C-143<br>4- Making And Curing Test Speciments ASTM C-31</b></td>
+    <td class="lg"><img alt="" src="${RLOGO}"></td></tr></table>
+    <table class="info"><colgroup><col style="width:11%"><col style="width:25%"><col style="width:12%"><col style="width:25%"><col style="width:15%"><col style="width:12%"></colgroup>
+    <tr><th>Custmer:</th><td>${e([r.site,r.code].filter(Boolean).join(' / '))}</td><th>Date:</th><td>${e(date)}</td><th>Cement Type</th><td>${e(m.cemType)}</td></tr>
+    <tr><th>Location:</th><td>${e(m.locText)}</td><th>Class:</th><td>${e(r.cls)}</td><th>Cement Quantity Kg/M³</th><td>${e(r.mix)}</td></tr>
+    <tr><th>Structure:</th><td>${e(m.structure)}</td><th>Pump No:</th><td>${e(m.pump)}</td><th rowspan="2">Total Quantity M³</th><td rowspan="2">${e(r.qty)}</td></tr>
+    <tr><th>Starting time:</th><td>${m.depart?hhmm(m.depart):''}</td><th>Actual Starting Time:</th><td>${e(actual)}</td></tr></table>
+    <table class="grid"><colgroup><col style="width:4%"><col style="width:9%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>
+    <thead><tr><th>No</th><th>Truck No</th><th>Qty m3</th><th>Plant No</th><th>Batch Time</th><th>Arrival Time</th><th>Starting Time</th><th>Finishing Time</th><th>Concrete Slump mm</th><th>Concrete Temp. C°</th><th>No.of cyl.Molded</th><th>Cyl.Referance</th><th>Remarks</th></tr></thead><tbody>${body}</tbody></table>
+    <div class="sign"><span>Technician Name: <b>${e(tech)}</b></span><span>QC Engineer: <b>${e(QC_ENGINEER)}</b></span></div>
+    <table class="rev"><tr><td>REV #</td><td>00</td><td>REV DATE</td><td>17-06-2019</td><td>FORM#</td><td>QC-21-02-07</td></tr></table></section>`};
+  return Array.from({length:pages},(_,p)=>sheet(p)).join('');
+}
+let oldTitle='';
+function showReport(id){const r=db.recs.find(x=>x.id===id);if(!r)return;
+  oldTitle=oldTitle||document.title;document.title=[r.site,r.code].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g,'-');
+  $('#report').innerHTML=`<div class="rbar"><button data-a="reportclose">${L('Back','رجوع')}</button><button class="main" data-a="print">${L('Save as PDF / Print','حفظ PDF / طباعة')}</button></div><p class="mut rhelp">${L('In the print window choose Save as PDF. Paper: A4, landscape.','في نافذة الطباعة اختار حفظ كـ PDF. الورق A4 بالعرض.')}</p><div class="rscroll">${reportHTML(r)}</div>`;
+  $('main').hidden=true;$('#report').hidden=false;scrollTo(0,0)}
+function closeReport(){if(oldTitle){document.title=oldTitle;oldTitle=''}$('#report').hidden=true;$('#report').innerHTML='';$('main').hidden=false}
+
+/* ---------- daily technicians report ---------- */
+let dayPick='';
+const mmW=v=>{const m=/^(\d\d):(\d\d)$/.exec(v||'');return m?(((+m[1]*60+ +m[2]-1020)%1440)+1440)%1440:null}; // minutes since 17:00 (work day start)
+const mmT=t=>mmW(hhmm(t));
+const hmW=x=>x==null?'':String(Math.floor(((x+1020)%1440)/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+const dur=m=>m==null?'':(m/60).toFixed(1);
+function dayRows(day){const out={};
+  for(const r of db.recs){if(dayOf(r.made)!==day)continue;
+    const who=[r.by,...(r.co||[])],m=r.meta||{};
+    const arrs=r.trucks.map(t=>mmW(t.arr)).filter(x=>x!=null);
+    const ends=r.trucks.flatMap(t=>[t.fin,t.st,t.arr]).map(mmW).filter(x=>x!=null);
+    if(m.finished)ends.push(mmT(m.finished));
+    const a=arrs.length?Math.min(...arrs):null,z=ends.length?Math.max(...ends):null;
+    const row={r,a,z,dep:m.depart?mmT(m.depart):null,mins:a!=null&&z!=null?Math.max(0,z-a):null,share:(+r.qty||0)/who.length,fin:!!m.finished};
+    who.forEach(n=>(out[n]=out[n]||[]).push({...row,with:who.filter(x=>x!==n)}))}
+  return out}
+function dailyHTML(day){
+  const e=esc,rows=dayRows(day),pay=earnings(db.recs,day),names=Object.keys(rows).sort();
+  const prev=new Date(new Date(day+'T00:00:00Z')-864e5).toISOString().slice(0,10);
+  const sum=n=>{const x=rows[n];return{sites:x.length,qty:x.reduce((s,y)=>s+y.share,0),cyl:x.reduce((s,y)=>s+total(y.r),0),mins:x.reduce((s,y)=>s+(y.mins||0),0),sar:pay[n]?.days[day]?.sar||0}};
+  const S=names.map(n=>({n,...sum(n)})),T=S.reduce((a,x)=>({sites:a.sites+x.sites,qty:a.qty+x.qty,cyl:a.cyl+x.cyl,mins:a.mins+x.mins,sar:a.sar+x.sar}),{sites:0,qty:0,cyl:0,mins:0,sar:0});
+  const head=`<table class="hd dhead"><tr><td class="co"><b>Alodhaib Factory</b><br>Ready Mix Concrete<br>Daily Technicians Report</td><td><b style="font-size:16px">DAILY SAMPLING REPORT</b><br>Work day <b>${e(day)}</b> (${e(prev)} 17:00 to ${e(day)} 17:00)</td><td class="lg"><img alt="" src="${RLOGO}"></td></tr></table>`;
+  const sumT=`<table class="grid" style="margin-top:3mm"><colgroup><col style="width:28%"><col style="width:12%"><col style="width:15%"><col style="width:15%"><col style="width:15%"><col style="width:15%"></colgroup><thead><tr><th>Technician</th><th>Sites</th><th>Qty m³ (share)</th><th>Cylinders</th><th>Hours on site</th><th>Site pay SAR</th></tr></thead><tbody>${S.map(x=>`<tr><td class="l"><b>${e(x.n)}</b></td><td>${x.sites}</td><td>${Math.round(x.qty)}</td><td>${x.cyl}</td><td>${dur(x.mins)}</td><td>${x.sar}</td></tr>`).join('')}<tr class="tot"><td class="l"><b>Total</b></td><td>${T.sites}</td><td>${Math.round(T.qty)}</td><td>${T.cyl}</td><td>${dur(T.mins)}</td><td>${T.sar}</td></tr></tbody></table>`;
+  const blocks=names.map(n=>{const x=rows[n].sort((a,b)=>(a.dep??a.a??9e9)-(b.dep??b.a??9e9)),s=sum(n);
+    return `<div class="blk"><table class="grid" style="margin-top:4mm"><colgroup><col style="width:4%"><col style="width:22%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:6%"><col style="width:7%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:9%"></colgroup>
+     <tr class="tn"><td colspan="12"><b>${e(n)}</b> · ${s.sites} site${s.sites===1?'':'s'} · ${s.cyl} cylinders · ${dur(s.mins)} h on site · ${s.sar} SAR</td></tr>
+     <thead><tr><th>No</th><th>Site / Code</th><th>Class</th><th>Cement Kg/m³</th><th>Qty m³</th><th>Trucks</th><th>Cylinders</th><th>Left plant</th><th>Arrived</th><th>Finished</th><th>On site (h)</th><th>Collected after (h)</th></tr></thead>
+     <tbody>${x.map((y,i)=>{const r=y.r;return `<tr><td>${i+1}</td><td class="l"><b>${e([r.site,r.code].filter(Boolean).join(' / '))}</b>${y.with.length?`<br><span class="sub">with ${e(y.with.join(', '))}</span>`:''}</td><td>${e(r.cls)}</td><td>${e(r.mix)}</td><td>${Math.round(y.share)}${y.with.length?'<span class="sub"> of '+e(r.qty)+'</span>':''}</td><td>${r.trucks.length}</td><td>${total(r)}</td><td>${hmW(y.dep)}</td><td>${hmW(y.a)}</td><td>${y.fin?hmW(y.z):(y.z!=null?hmW(y.z)+'*':'')}</td><td>${dur(y.mins)}</td><td>${r.picked?hrs(r.made,r.picked):'waiting'}</td></tr>`}).join('')}</tbody></table></div>`}).join('');
+  const none=names.length?'':`<p style="padding:10mm;text-align:center;font-size:13px">No sites recorded on this work day.</p>`;
+  return `<section class="paper">${head}${sumT}${none}${blocks}<p class="sub" style="margin-top:3mm">* Site not finished yet: finish time is the last truck time entered. On site = first truck arrival to finish. A shared site shows each technician's share of the quantity. Printed by ${e(me?.name||'')}.</p></section>`}
+function showDaily(day){oldTitle=oldTitle||document.title;document.title='Daily report '+day;
+  $('#report').innerHTML=`<div class="rbar"><button data-a="reportclose">${L('Back','رجوع')}</button><button class="main" data-a="print">${L('Save as PDF / Print','حفظ PDF / طباعة')}</button></div><p class="mut rhelp">${L('In the print window choose Save as PDF. Paper: A4, landscape.','في نافذة الطباعة اختار حفظ كـ PDF. الورق A4 بالعرض.')}</p><div class="rscroll">${dailyHTML(day)}</div>`;
+  $('main').hidden=true;$('#report').hidden=false;scrollTo(0,0)}
+function dailyView(){
+  const day=dayPick||dayOf(now()),rows=dayRows(day),pay=earnings(db.recs,day),names=Object.keys(rows).sort();
+  const line=n=>{const x=rows[n],cyl=x.reduce((s,y)=>s+total(y.r),0),m=x.reduce((s,y)=>s+(y.mins||0),0);return `<div class="truck"><div class="row"><bdi><b>${esc(n)}</b></bdi><b>${sar(pay[n]?.days[day]?.sar||0)}</b></div><p class="mut">${x.length} ${L('sites','موقع')} · ${cyl} ${L('cylinders','سلندر')} · ${dur(m)} ${L('h on site','ساعة في المواقع')}</p><p class="mut">${x.map(y=>`<bdi>${esc(y.r.site)}</bdi> (${esc(y.r.cls||'')}, ${total(y.r)})`).join('<br>')}</p></div>`};
+  return `<div class="card"><p class="mut">${L('Work day (5 PM to 5 PM)','يوم الشغل (5 م لـ 5 م)')}</p><p class="big"><bdi>${day}</bdi></p><div class="two"><button data-a="dnav" data-s="-1">${L('Previous day','اليوم اللي قبله')}</button><button data-a="dnav" data-s="1">${L('Next day','اليوم اللي بعده')}</button></div><button data-a="dnav" data-s="0">${L('Today','النهاردة')}</button><button class="main" data-a="dopen">${L('Open daily report (PDF)','افتح التقرير اليومي (PDF)')}</button></div>`+
+   (names.length?names.map(line).join(''):`<div class="card">${L('No sites on this day.','مفيش مواقع في اليوم ده.')}</div>`)}
 function pickView(){
   const list=db.recs.filter(r=>!r.demold).sort((a,b)=>a.made-b.made);
   const btn=r=>{const s=!r.picked?['picked',L('I collected the cylinders','استلمت العينات')]:!r.arrived?['arrived',L('Arrived at lab','وصلت المعمل')]:['demold',L('Demoulded','اتفكت')];return `<button class="main" data-a="step" data-s="${s[0]}" data-id="${esc(r.id)}">${s[1]}</button>`};
@@ -204,7 +322,7 @@ function recsView(){
   ([...db.recs].sort((a,b)=>b.made-a.made).slice(0,60).map(r=>`<div class="card">${head(r)}
    <p>${L('Sampled','الصب')}: ${fmt(r.made)} (${esc([r.by,...(r.co||[])].join(' + '))})${r.picked?`<br>${L('Collected','الاستلام')}: ${fmt(r.picked)} · ${L('after','بعد')} ${hrs(r.made,r.picked)} ${L('h','ساعة')} (${esc(r.pickedBy)})`:''}${r.arrived?`<br>${L('At lab','المعمل')}: ${fmt(r.arrived)} · ${L('transport','النقل')} ${hrs(r.picked||r.arrived,r.arrived)} ${L('h','ساعة')}`:''}${r.demold?`<br>${L('Demoulded','الفك')}: ${fmt(r.demold)} · ${L('age','العمر')} ${hrs(r.made,r.demold)} ${L('h','ساعة')}`:''}</p>
    <p class="mut">${r.trucks.map(t=>`${L('Truck','عربية')} ${esc(t.no||'-')}: ${L('slump','سلمب')} ${esc(t.slump||'-')}، ${esc(t.cyl||0)} ${L('cylinders','سلندر')}، ${t.checked?L('checked','اتشيكت'):L('not checked','ماتشيكتش')}`).join('<br>')}</p>
-   <div>${photos(r)}</div>${locLink(r.loc)}<button data-a="copy" data-id="${esc(r.id)}">${L('Copy message for the group','انسخ رسالة للجروب')}</button>
+   <div>${photos(r)}</div>${locLink(r.loc)}<button data-a="report" data-id="${esc(r.id)}">${L('Site report (PDF)','تقرير الموقع (PDF)')}</button><button data-a="copy" data-id="${esc(r.id)}">${L('Copy message for the group','انسخ رسالة للجروب')}</button>
    ${boss()?`<button data-a="del" data-id="${esc(r.id)}">${armed===r.id?L('Tap again to delete','دوس تاني للمسح'):L('Delete this record','امسح التسجيل ده')}</button>`:''}</div>`).join('')||`<div class="card">${L('No records yet.','مفيش سجلات لسه.')}</div>`);
 }
 function payView(){
@@ -212,7 +330,7 @@ function payView(){
   const prev=new Date(Date.UTC(+cur.slice(0,4),+cur.slice(5)-2,1)).toISOString().slice(0,7);
   const pick=`<div class="two" style="margin-bottom:12px">${[[cur,L('This month','الشهر ده')],[prev,L('Last month','الشهر اللي فات')]].map(([m,l])=>`<button data-a="month" data-s="${m}" aria-pressed="${m===month}">${l}</button>`).join('')}</div>`;
   const days=t=>Object.entries(t.days).sort().reverse().map(([day,x])=>`<div class="truck"><div class="row"><b>${day}</b><b>${sar(x.sar)}</b></div><p class="mut">${x.list.map(s=>`<bdi>${esc(s.site)}</bdi> · ${Math.round(s.share)} m³${s.with?L(' (shared)',' (مقسوم)'):''}${s.units===2?L(' · counts as 2',' · بموقعين'):''}`).join('<br>')}</p></div>`).join('');
-  const rule=`<p class="mut">${L('Per day: 1st site 0, 2nd 15 SAR, 3rd and later 25 SAR each. A share of 200 m³ or more counts as 2 sites.','في اليوم: أول موقع مفيش، التاني 15 ريال، والتالت وكل اللي بعده 25. لو نصيبك 200 م³ أو أكتر يتحسب موقعين.')}</p>`;
+  const rule=`<p class="mut">${L('Per day: 1st site 0, 2nd 15 SAR, 3rd and later 25 SAR each. A share of 200 m³ or more counts as 2 sites. A work day runs from 5 PM to 5 PM and is named after the date it ends on.','في اليوم: أول موقع مفيش، التاني 15 ريال، والتالت وكل اللي بعده 25. لو نصيبك 200 م³ أو أكتر يتحسب موقعين. اليوم بيبدأ 5 المغرب وينتهي 5 المغرب، واسمه تاريخ اليوم اللي بينتهي فيه.')}</p>`;
   const zero={days:{},units:0,sar:0};
   if(!boss()){const t=all[me.name]||zero;return pick+`<div class="card"><p class="mut">${esc(me.name)} · ${d.toISOString().slice(0,7)}</p><p class="big">${sar(t.sar)}</p><p>${t.units} ${L('sites counted','موقع محسوب')} · ${Object.keys(t.days).length} ${L('days','يوم')}</p>${rule}${days(t)}</div>`}
   const list=db.techs.filter(t=>t.role==='tech');
@@ -225,58 +343,84 @@ function status_(){
   if(queue.length){s.textContent=queue.length+L(' waiting to be sent',' تسجيل لسه ما اتبعتش');s.className='warn';return}
   s.textContent=syncing?L('Updating…','بيحدّث…'):lastSync?L('Last update ','آخر تحديث ')+fmt(lastSync):'';s.className='mut';
 }
-function hint(){const e=$('#sug');if(!e)return;const q=+draft.qty,s=draft.trucks.reduce((a,t)=>a+(+t.cyl||0),0);e.textContent=q>0?L(`Suggested about ${suggest(q)} cylinders. Recorded: ${s}.`,`المقترح حوالي ${suggest(q)} سلندر. المسجل: ${s}.`):L('Enter the quantity to see a suggested cylinder count.','اكتب الكمية يظهر العدد المقترح للسلندرات.')}
+function hint(){const e=$('#sug');if(!e)return;const q=+draft.qty,rc=draft.rid&&db.recs.find(x=>x.id===draft.rid),s=draft.trucks.reduce((a,t)=>a+(+t.cyl||0),0)+(rc?total(rc):0);e.textContent=q>0?L(`Suggested about ${suggest(q)} cylinders. Recorded: ${s}.`,`المقترح حوالي ${suggest(q)} سلندر. المسجل: ${s}.`):L('Enter the quantity to see a suggested cylinder count.','اكتب الكمية يظهر العدد المقترح للسلندرات.')}
 function render(){
   const m=$('main');m.dir=L('ltr','rtl');m.lang=lang;
   $('#h1').textContent=L('Site samples tracker','متابعة عينات الموقع');$('#lang').textContent=L('عربي','English');status_();
   $('#who').innerHTML=me?`<button data-a="logout">${esc(me.name)} · ${L('Sign out','خروج')}</button>`:'';
   if(!me){$('#nav').innerHTML='';$('#view').innerHTML=loginView();return}
   const T=[['team',boss()?L('Team','الفنيين'):L('My status','حالتي')]];
-  if(boss())T.push(['recs',L('Records','السجلات')],['pay',L('Payments','المستحقات')]);
+  if(boss())T.push(['recs',L('Records','السجلات')],['daily',L('Daily report','تقرير يومي')],['pay',L('Payments','المستحقات')]);
   else if(collector())T.push(['pick',L('Pickup','الاستلام')]);
   else T.push(['pour',L('New pour','صبة جديدة')],['pay',L('My pay','مستحقاتي')]);
   if(!T.some(([k])=>k===tab))tab='team';
   $('#nav').innerHTML=T.map(([k,l])=>`<button data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
-  $('#view').innerHTML={team:teamView,pour:pourView,pick:pickView,recs:recsView,pay:payView}[tab]();hint();
+  $('#view').innerHTML={team:teamView,pour:pourView,pick:pickView,recs:recsView,daily:dailyView,pay:payView}[tab]();hint();
 }
 
 document.addEventListener('input',e=>{if(e.target.id==='note'){note=e.target.value;return}const d=e.target.dataset;
-  if(d.co){draft.co=draft.co.filter(n=>n!==d.co);if(e.target.checked)draft.co.push(d.co);return}
-  if(!d.k)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;(d.t!=null?draft.trucks[d.t]:draft)[d.k]=v;hint()});
-document.addEventListener('change',e=>{const i=e.target.dataset.photo,f=e.target.files?.[0];if(i==null||!f)return;const t=draft.trucks[i],img=new Image(),u=URL.createObjectURL(f);
-  img.onload=()=>{const k=Math.min(1,640/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);t.photo=c.toDataURL('image/jpeg',.6);URL.revokeObjectURL(u);render()};
+  if(d.co){draft.co=draft.co.filter(n=>n!==d.co);if(e.target.checked)draft.co.push(d.co);keepDraft();return}
+  if(!d.k)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;(d.t!=null?draft.trucks[d.t]:draft)[d.k]=v;
+  if(d.t!=null&&d.k!=='arr'&&!draft.trucks[d.t].arr){const tr=draft.trucks[d.t];tr.arr=hhmm(now());const el=document.getElementById('ar'+d.t);if(el)el.value=tr.arr}
+  hint();keepDraft()});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('more')){const i=+d.dataset.i;d.open?moreOpen.add(i):moreOpen.delete(i)}},true);
+document.addEventListener('change',e=>{const i=e.target.dataset.photo,pk=e.target.dataset.pk||'photo',f=e.target.files?.[0];if(i==null||!f)return;const t=draft.trucks[i],img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{const k=Math.min(1,560/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);t[pk]=c.toDataURL('image/jpeg',.55);if(!t.arr)t.arr=hhmm(now());URL.revokeObjectURL(u);saveDraft();render()};
   img.onerror=()=>say(L('Could not read that photo. Try another one.','الصورة ما اتقرتش. جرب صورة تانية.'));img.src=u});
 async function getNames(){try{const r=await call({action:'names'});if(r.names){names=r.names;store('names',names);if(!me)render()}}catch(e){if(!names.length)say(L('No connection. Connect to the internet to sign in the first time.','مفيش نت. أول دخول لازم يكون والنت شغال.'))}}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const{tab:t,a,id,s,n}=b.dataset;say('');
+function saveTrucks(){if(!draft.site?.trim()||!(+draft.qty>0))return say(L('Enter the site name and quantity first.','اكتب اسم الموقع والكمية الأول.'));
+    const fresh=draft.trucks.filter(isFilled);const meta={};META.forEach(k=>{const v=String(draft[k]||'').trim();if(v)meta[k]=v});
+    if(!fresh.length)return say(L('Fill in at least one truck first.','املا بيانات عربية واحدة على الأقل الأول.'));
+    for(let i=0;i<draft.trucks.length;i++){const t=draft.trucks[i];if(!isFilled(t))continue;const nm=t.no||'#'+(i+1);
+      if(t.checked&&!t.slump){$('#sl'+i)?.focus();return say(L(`Truck ${nm}: a checked truck needs the slump value.`,`عربية ${nm}: العربية اللي اتشيكت لازم قيمة السلمب.`))}
+      if(t.checked&&!t.photo){$('#ph'+i)?.focus();return say(L(`Truck ${nm}: a checked truck needs the slump photo.`,`عربية ${nm}: العربية اللي اتشيكت لازم صورة السلمب.`))}
+      if(+t.cyl>0&&!t.cph){$('#cp'+i)?.focus();return say(L(`Truck ${nm}: take a photo of the cylinders made from this truck.`,`عربية ${nm}: صوّر السلندرات اللي اتعملت من العربية دي.`))}}
+    fresh.forEach(t=>{t.tid=t.tid||'t'+now()+Math.random().toString(36).slice(2,6)});
+    if(!draft.rid){const mt=tech(me.name),dep=mt&&mt.depart&&now()-mt.depart<24*H?mt.depart:0;const id='r'+now()+'-'+Math.random().toString(36).slice(2,6);
+      act({type:'pour',rec:{id,site:draft.site.trim(),code:(draft.code||'').trim(),cls:draft.cls||'',mix:draft.mix||'',qty:+draft.qty,loc:draft.loc||'',co:[...draft.co],meta:{...meta,...(dep?{depart:dep}:{})},trucks:fresh}});draft.rid=id}
+    else act({type:'addtrucks',id:draft.rid,trucks:fresh,qty:+draft.qty,co:[...draft.co],loc:draft.loc||'',meta});
+    draft.trucks=[blank()];moreOpen.clear();saveDraft();render();
+    const rc=db.recs.find(x=>x.id===draft.rid),c=rc?rc.trucks.length:fresh.length;
+    say(L(`Saved. ${c} trucks on this site so far.`,`اتحفظت. ${c} عربية في الموقع لحد دلوقتي.`))
+  return true}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const{tab:t,a,id,s,n}=b.dataset;say('');if(!['newsite','open','del'].includes(a))armed='';
   if(a==='lang'){lang=L('ar','en');store('lang',lang);render();return}
   if(t){tab=t;note='';armed='';render();sync();return}
-  if(a==='demologin'){me={name:n,role:n===BOSS?'manager':tech(n).role};store('demo-me',me);tab='team';draft=newDraft();render()}
+  if(a==='demologin'){me={name:n,role:n===BOSS?'manager':tech(n).role};store('demo-me',me);tab='team';draft=getDraft(n);render()}
   if(a==='login'){b.disabled=true;say(L('Signing in…','بيدخل…'));
     try{const r=await call({action:'login',name:$('#u').value,pin:$('#pin').value.trim()});
-      if(r.token){me=r;store('me',me);tab='team';draft=newDraft();say('');sticky=false;render();sync()}
+      if(r.token){me=r;store('me',me);tab='team';draft=getDraft(r.name);say('');sticky=false;render();sync()}
       else say(r.error==='locked'?L('Too many wrong tries. Wait 10 minutes.','محاولات غلط كتير. استنى 10 دقايق.'):r.error==='pin'?L('Wrong PIN.','الرقم السري غلط.'):L('Server error. Try again.','مشكلة في السيرفر. جرب تاني.'))
     }catch(err){say(L('No connection. Try again.','مفيش نت. جرب تاني.'))}b.disabled=false}
-  if(a==='logout'){me=null;store(LIVE?'me':'demo-me',null);render();if(LIVE)getNames()}
+  if(a==='logout'){clearTimeout(dt);saveDraft();me=null;store(LIVE?'me':'demo-me',null);render();if(LIVE)getNames()}
   if(a==='me'){act({type:'status',s,note:note.trim()});note='';render()}
   if(a==='send'){if(!note.trim())return say(L('Write the next site first.','اكتب الموقع الجاي الأول.'));act({type:'send',name:n,note:note.trim()});note='';render()}
   if(a==='atplant'){act({type:'atplant',name:n});render()}
   if(a==='add'){const v=$('#newname').value.trim(),pin=$('#newpin').value.trim();if(!v||v===BOSS||v.includes(',')||tech(v))return say(L('Enter a new, unused name.','اكتب اسم جديد مش مستخدم.'));
     if(!/^\d{4,8}$/.test(pin))return say(L('The PIN needs 4 to 8 digits.','الرقم السري من 4 لـ 8 أرقام.'));act({type:'add',name:v,pin});render()}
-  if(a==='truck'){draft.trucks.push(blank());render()}
+  if(a==='truck'){draft.trucks.push(blank());keepDraft();render()}
+  if(a==='now'){const k=b.dataset.k,i=+b.dataset.t,tr=draft.trucks[i];tr[k]=hhmm(now());if(!tr.arr)tr.arr=tr[k];keepDraft();render()}
+  if(a==='report')showReport(id);
+  if(a==='reportclose')closeReport();
+  if(a==='print'){try{window.print()}catch(err){alert(L('Printing is not available here. Open the app in Chrome or Safari.','الطباعة مش متاحة هنا. افتح التطبيق من Chrome أو Safari.'))}}
   if(a==='gps'){const fail=()=>say(L('Could not get your location. Allow location access, or paste a map link.','اللوكيشن ما اتحددش. اسمح بالموقع أو الصق لينك الخريطة.'));
     if(!navigator.geolocation)return fail();say(L('Finding your location…','بيحدد مكانك…'));
-    navigator.geolocation.getCurrentPosition(p=>{draft.loc=`https://maps.google.com/?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`;say('');render()},fail,{enableHighAccuracy:true,timeout:20000})}
-  if(a==='save'){if(!draft.site?.trim()||!(+draft.qty>0))return say(L('Enter the site name and quantity first.','اكتب اسم الموقع والكمية الأول.'));
-    if(!draft.trucks.some(x=>+x.cyl>0))return say(L('Record cylinders for at least one truck.','سجل سلندرات في عربية واحدة على الأقل.'));
-    const rec={...draft,site:draft.site.trim(),code:(draft.code||'').trim(),cls:draft.cls||'',mix:draft.mix||'',id:'r'+now()+'-'+Math.random().toString(36).slice(2,6)};
-    draft=newDraft();note='';tab='team';act({type:'pour',rec});render();say(L('Saved.','اتحفظت.'))}
+    navigator.geolocation.getCurrentPosition(p=>{draft.loc=`https://maps.google.com/?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`;say('');keepDraft();render()},fail,{enableHighAccuracy:true,timeout:20000})}
+  if(a==='save')saveTrucks();
+  if(a==='finish'){if(draft.trucks.some(isFilled)&&!saveTrucks())return;const nm=draft.site;act({type:'finish',id:draft.rid});moreOpen.clear();draft=newDraft();saveDraft();render();say(L(`Site finished: ${nm}. Your status is now Returning.`,`الموقع خلص: ${nm}. حالتك بقت راجع.`))}
+  if(a==='newsite'){if(unsaved()&&armed!=='newsite'){armed='newsite';render();return}armed='';moreOpen.clear();draft=newDraft();saveDraft();render()}
+  if(a==='open'){if(unsaved()&&armed!=='open-'+id){armed='open-'+id;render();return}armed='';const x=db.recs.find(q=>q.id===id);
+    if(x){draft={...newDraft(),rid:x.id,site:x.site,code:x.code,qty:x.qty,cls:x.cls,mix:x.mix,loc:x.loc,co:[...(x.co||[])],...Object.fromEntries(META.map(k=>[k,(x.meta||{})[k]||'']))};moreOpen.clear();saveDraft();render()}}
   if(a==='step'){act({type:'step',id,step:s});render()}
   if(a==='del'){if(armed!==id){armed=id;render();return}armed='';act({type:'delete',id});render()}
   if(a==='month'){month=s;render()}
+  if(a==='dnav'){const cur=dayPick||dayOf(now());dayPick=+s?new Date(new Date(cur+'T00:00:00Z').getTime()+(+s)*864e5).toISOString().slice(0,10):'';render()}
+  if(a==='dopen')showDaily(dayPick||dayOf(now()));
   if(a==='copy'){const r=db.recs.find(x=>x.id===id),x=`${L('Samples','عينات')}: ${r.site} (${r.code||'-'})\n${r.cls||''} - ${r.qty} m3 - ${total(r)} ${L('cylinders','سلندر')}\n${L('Sampled','وقت العمل')}: ${fmt(r.made)} - ${r.by}\n${r.loc||''}`;
     const no=()=>say(x);navigator.clipboard?navigator.clipboard.writeText(x).then(()=>say(L('Copied. Paste it in the group.','اتنسخت. الصقها في الجروب.')),no):no()}
 });
 render();
+addEventListener('pagehide',saveDraft);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft()});
 if(LIVE){if(me)sync();else getNames();addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(sync,45000)}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

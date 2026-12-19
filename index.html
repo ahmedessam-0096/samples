@@ -55,7 +55,8 @@ details.more{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:
 .paper .rev td{height:5mm;font-size:8px;color:#000}
 .paper .dhead td{height:15mm;font-size:11px;font-weight:400}.paper .dhead img{height:13mm;max-width:100%}.paper .tn td{background:#e8e8e8;text-align:left;font-size:11px;height:6.5mm}.paper .tot td{background:#f3f3f3}.paper .grid td.l{text-align:left}.paper .blk{break-inside:avoid;margin-bottom:5mm}.paper .sub{font-size:9px;font-weight:400}.paper.port{width:198mm}.paper .pl td{height:7.2mm;font-size:10px}.paper .pl th{background:#fff;height:9mm}.paper .pl td.l{text-align:left}.paper .hs td{height:7mm;font-size:11px}.paper td.out{background:#ffc7c7!important;color:#b00000;font-weight:700}
 #report,#report *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.paper.port{width:198mm}.paper .qh td{height:7mm;font-size:10px}.paper .qc th{background:#d9d9d9;font-size:9px;height:9mm}.paper .qc td{height:10mm;font-size:11px}.paper .qc td.vt{padding:0}.paper .qc td.vt span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px}
+.paper.port{width:198mm}.paper .qh td{height:7mm;font-size:10px}.paper .qc th{background:#d9d9d9;font-size:9px;height:9mm}.paper .qc td{height:var(--rh,10mm);font-size:var(--fs,11px);padding:0 2px;line-height:1.15}.paper .qc th{height:8mm}.paper .qc td.vt{padding:0}.paper .qc td.vt span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px}
+.sec{margin:14px 0 6px;font-size:15px}
 @page{size:A4 landscape;margin:6mm}@page port{size:A4 portrait;margin:6mm}.paper.port{page:port}
 @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}html,body{background:#fff!important}main,.rbar,.rhelp{display:none!important}#report{padding:0!important}.rscroll{overflow:visible!important}.paper{margin:0;width:auto;break-after:page}.paper:last-child{break-after:auto}.paper,.paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 img.th{width:64px;height:64px;object-fit:cover;border-radius:6px}
@@ -114,8 +115,9 @@ let me=load(LIVE?'me':'demo-me',null);          // {name,role,token}
 let queue=load('queue',[]), names=load('names',[]), lastSync=load('lastSync',0), syncing=false;
 const slim=()=>({techs:db.techs,loads:db.loads||[],alerts:db.alerts||[],shifts:db.shifts||[],recs:db.recs.map(r=>({...r,trucks:r.trucks.map(t=>({...t,photo:String(t.photo||'').startsWith('data:')?'':t.photo,cph:String(t.cph||'').startsWith('data:')?'':t.cph}))}))});
 const persist=()=>{const a=store(LIVE?'db':'demo',slim()),b=store('queue',queue);if(!a||!b)say(L('Phone storage is full. Connect to the internet now so nothing is lost.','مساحة الموبايل مليانة. افتح النت دلوقتي عشان مفيش حاجة تضيع.'),true)};
+const labOf=r=>String((r.meta&&r.meta.lab)||'');
 const tech=n=>db.techs.find(t=>t.name===n);
-const boss=()=>me?.role==='manager', collector=()=>me?.role==='collector', operator=()=>me?.role==='operator';
+const boss=()=>me?.role==='manager', lab=()=>me?.role==='lab', collector=()=>me?.role==='collector', operator=()=>me?.role==='operator';
 const pday=t=>new Date(t+9*H).toISOString().slice(0,10),dmy=d=>String(d).split('-').reverse().join('-'),shiftOf=t=>{const h=+hhmm(t).slice(0,2);return h>=8&&h<20?'Day':'Night'};
 const openShift=n=>(db.shifts||[]).filter(s=>s.op===n&&!s.end).sort((a,b)=>b.start-a.start)[0];
 const shAll=()=>{const m=new Map();[...(monthLoads.shifts||[]),...(db.shifts||[])].forEach(s=>m.set(s.id,s));return [...m.values()]};
@@ -144,6 +146,8 @@ function applyLocal(o,by){
   if(o.type==='reopen'){db.loads.forEach(x=>{if(x.op===o.name&&x.day===o.day)x.confirmed=0});const sh=db.shifts.filter(x=>x.op===o.name&&x.day===o.day&&x.end).pop();if(sh){sh.end=0;sh.auto=0;sh.total=0}}
   if(o.type==='alert'&&!db.alerts.find(x=>x.id===o.id)){const ld=db.loads.find(x=>x.id===o.lid);db.alerts.push({id:o.id,at:o.at,by,lid:o.lid,op:ld?ld.op:'',plant:ld?ld.plant:'',truck:ld?ld.truck:'',site:ld?ld.site:'',kind:o.kind,note:o.note||'',seen:0})}
   if(o.type==='seen'){const a=db.alerts.find(x=>x.id===o.id);if(a&&!a.seen)a.seen=o.at}
+  if(o.type==='labresult'&&r){const m={...(r.meta||{})},bk={...(m.brk||{})};if(o.vals&&o.vals.length)bk[o.age]={v:o.vals,at:o.at,by};else delete bk[o.age];if(Object.keys(bk).length)m.brk=bk;else delete m.brk;r.meta=m}
+  if(o.type==='labcode'&&r){const m={...(r.meta||{})};if(o.code)m.lab=o.code;else delete m.lab;r.meta=m}
   if(o.type==='delete')db.recs=db.recs.filter(x=>x.id!==o.id);
 }
 function act(op){
@@ -208,7 +212,7 @@ function recState(r){
   return['ok',r.demold?L('Demoulded','اتفكت'):r.arrived?L('In lab','في المعمل'):L('In transit','في الطريق')];
 }
 const locLink=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">${L('Open location on map','افتح الموقع على الخريطة')}</a>`:`<span class="mut">${l?esc(l):L('No location','مفيش لوكيشن')}</span>`;
-function head(r){const[c,t]=recState(r);return `<div class="row"><div><h2>${esc(r.site)}</h2><p class="mut">${esc(r.code)} · ${esc(r.cls)} · ${esc(r.qty)} m³ · ${total(r)} ${L('cylinders','سلندر')}</p></div></div><div><span class="tag ${c}">${t}</span></div>`}
+function head(r){const[c,t]=recState(r);return `<div class="row"><div><h2>${esc(r.site)}</h2><p class="mut">${esc(r.code)}${labOf(r)?` · ${L('Lab code','كود المعمل')} <b>${esc(labOf(r))}</b>`:''} · ${esc(r.cls)} · ${esc(r.qty)} m³ · ${total(r)} ${L('cylinders','سلندر')}</p></div></div><div><span class="tag ${c}">${t}</span></div>`}
 function photos(r){const one=(u,lab,t)=>/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${lab} ${esc(t.no||'-')}</a> `:`<img class="th" alt="${lab}" src="${esc(u)}"> `;
   return r.trucks.map(t=>(t.photo?one(t.photo,L('Slump photo, truck','صورة السلمب، عربية'),t):'')+(t.cph?one(t.cph,L('Cylinders photo, truck','صورة السلندرات، عربية'),t):'')).join('')}
 
@@ -345,7 +349,7 @@ const cal=t=>new Date(t+3*H).toISOString().slice(0,10);
 const addDays=(d,n)=>new Date(new Date(d+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
 const clsNum=c=>{const m=/(\d+)/.exec(c||'');return m?+m[1]:0};
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
-function breakItems(){const out=[];for(const r of db.recs)for(const t of r.trucks){if(!(+t.cyl>0)||!t.tid)continue;const d0=cal(r.made);for(const age of [7,28])out.push({r,t,age,due:addDays(d0,age),res:t.res&&t.res[age]})}return out}
+function breakItems(){const out=[];for(const r of db.recs){const d0=cal(r.made),bk=(r.meta&&r.meta.brk)||{},tr=r.trucks.filter(t=>+t.cyl>0&&t.tid);if(!tr.length)continue;for(const age of [7,28]){if(bk[age]){out.push({r,t:tr[0],age,due:addDays(d0,age),res:bk[age],rec:true});continue}for(const t of tr)out.push({r,t,age,due:addDays(d0,age),res:t.res&&t.res[age]})}}return out}
 function breakEval(r,age,res){const fc=clsNum(r.cls),a=mean(res.v);if(!fc)return{a,cls:'',txt:''};const pct=a/fc*100;
   if(age===28)return{a,pct,cls:a>=fc?'ok':'bad',txt:a>=fc?L('Pass','ناجح'):L('Below class','أقل من الكلاس')};
   return{a,pct,cls:pct>=65?'ok':'bad',txt:Math.round(pct)+'% '+L('of class','من الكلاس')}}
@@ -355,8 +359,8 @@ function breaksView(){
     soon=all.filter(x=>!x.res&&x.due>today&&x.due<=addDays(today,7)).sort((a,b)=>a.due.localeCompare(b.due)),
     done=all.filter(x=>x.res).sort((a,b)=>b.res.at-a.res.at).slice(0,40);
   const row=(x,showInput)=>{const r=x.r,t=x.t,late=x.due<today?Math.round((new Date(today)-new Date(x.due))/864e5):0,ev=x.res?breakEval(r,x.age,x.res):null;
-    return `<div class="truck"><div class="row"><div><b><bdi>${esc([r.site,r.code].filter(Boolean).join(' / '))}</bdi></b><p class="mut">${L('Truck','عربية')} <bdi>${esc(t.no||'-')}</bdi> · ${esc(t.ref||'')} · ${esc(r.cls||'')} · ${x.age} ${L('days','يوم')} · <bdi>${x.due}</bdi>${late?` · <span class="bad">${L('late','متأخر')} ${late} ${L('d','يوم')}</span>`:''}</p></div>${ev?`<span class="tag ${ev.cls}">${mean(x.res.v).toFixed(1)} MPa${ev.txt?' · '+esc(ev.txt):''}</span>`:''}</div>
-     <div class="rsmall"><label>${L('Strength (MPa), separate several with space','المقاومة (MPa)، افصل بينهم بمسافة لو أكتر من واحد')}<input id="bv-${esc(r.id)}-${esc(t.tid)}-${x.age}" inputmode="decimal" value="${x.res?esc(x.res.v.join(' ')):''}"></label><button class="main" data-a="bresult" data-id="${esc(r.id)}" data-tid="${esc(t.tid)}" data-age="${x.age}">${L('Save','حفظ')}</button></div></div>`};
+    return `<div class="truck"><div class="row"><div><b><bdi>${esc([r.site,labOf(r)||r.code].filter(Boolean).join(' / '))}</bdi></b><p class="mut">${x.rec?L('All cylinders (lab)','كل السلندرات (المعمل)'):L('Truck','عربية')+' <bdi>'+esc(t.no||'-')+'</bdi> · '+esc(t.ref||'')} · ${esc(r.cls||'')} · ${x.age} ${L('days','يوم')} · <bdi>${x.due}</bdi>${late?` · <span class="bad">${L('late','متأخر')} ${late} ${L('d','يوم')}</span>`:''}</p></div>${ev?`<span class="tag ${ev.cls}">${mean(x.res.v).toFixed(1)} MPa${ev.txt?' · '+esc(ev.txt):''}</span>`:''}</div>
+     <div class="rsmall"${x.rec?' hidden':''}><label>${L('Strength (MPa), separate several with space','المقاومة (MPa)، افصل بينهم بمسافة لو أكتر من واحد')}<input id="bv-${esc(r.id)}-${esc(t.tid)}-${x.age}" inputmode="decimal" value="${x.res?esc(x.res.v.join(' ')):''}"></label><button class="main" data-a="bresult" data-id="${esc(r.id)}" data-tid="${esc(t.tid)}" data-age="${x.age}">${L('Save','حفظ')}</button></div></div>`};
   const sec=(h,list,more)=>`<div class="card"><h2>${h} <span class="mut">(${list.length})</span></h2>${list.length?list.slice(0,60).map(x=>row(x)).join('')+(list.length>60?`<p class="mut">${L('Showing the first 60.','بيعرض أول 60.')}</p>`:''):`<p class="mut">${more}</p>`}</div>`;
   const sday=shDay||cal(now()),sheetCard=`<div class="card"><h2>${L('Cylinder sampling sheet (A4)','ورقة عينات السلندرات (A4)')}</h2><p class="big"><bdi>${dmy(sday)}</bdi></p><div class="two"><button data-a="snav" data-s="-1">${L('Previous day','اليوم اللي قبله')}</button><button data-a="snav" data-s="1">${L('Next day','اليوم اللي بعده')}</button></div><button data-a="snav" data-s="0">${L('Today','النهاردة')}</button><button class="main" data-a="sopen">${L('Open the sheet (PDF)','افتح الورقة (PDF)')}</button></div>`;
   return sheetCard+`<p class="mut">${L('Class number = required strength (C40 = 40 MPa). 28 days passes when the average is at or above the class. 7 days is a warning below 65% of the class.','رقم الكلاس = المقاومة المطلوبة (C40 = 40). الـ 28 يوم ناجح لما المتوسط يساوي الكلاس أو أكتر. الـ 7 أيام تحذير لو أقل من 65% من الكلاس.')}</p>`+
@@ -369,13 +373,14 @@ async function exportMonth(btn){
   try{await loadXLSX()}catch(e){return say(L('Could not load the Excel library. Check the internet and try again.','مقدرتش أحمّل مكتبة الإكسل. اتأكد من النت وجرب تاني.'),true)}
   const recs=db.recs.filter(r=>dayOf(r.made).startsWith(month)).sort((a,b)=>a.made-b.made),link=u=>/^https:/.test(u||'')?u:'';
   const trucks=[],sites=[],brk=[];
-  for(const r of recs){const who=[r.by,...(r.co||[])].join(' + '),m=r.meta||{},day=dayOf(r.made),lim=slumpLim(r.mix);
+  for(const r of recs){const who=[r.by,...(r.co||[])].join(' + '),m=r.meta||{},day=dayOf(r.made),lim=slumpLim(r.mix),bk=m.brk||{};
     const arrs=r.trucks.map(t=>mmW(t.arr)).filter(x=>x!=null),ends=r.trucks.flatMap(t=>[t.fin,t.st,t.arr]).map(mmW).filter(x=>x!=null);if(m.finished)ends.push(mmT(m.finished));
     const a=arrs.length?Math.min(...arrs):null,z=ends.length?Math.max(...ends):null;
-    sites.push({'Work day':day,'Site':r.site,'Code':r.code,'Technicians':who,'Class':r.cls,'Cement kg/m3':r.mix,'Site qty m3':r.qty,'Trucks':r.trucks.length,'Cylinders':total(r),'Left plant':m.depart?hhmm(m.depart):'','Arrived':hmW(a),'Finished':hmW(z),'Hours on site':a!=null&&z!=null?+((z-a)/60).toFixed(2):'','Cylinders collected after (h)':r.picked?+hrs(r.made,r.picked):'','Out of limits trucks':r.trucks.filter(t=>slumpBad(r.mix,t)||tempBad(t)).length,'Address':m.locText||''});
+    sites.push({'Work day':day,'Site':r.site,'Code':r.code,'Lab code':labOf(r),'Technicians':who,'Class':r.cls,'Cement kg/m3':r.mix,'Site qty m3':r.qty,'Trucks':r.trucks.length,'Cylinders':total(r),'Left plant':m.depart?hhmm(m.depart):'','Arrived':hmW(a),'Finished':hmW(z),'Hours on site':a!=null&&z!=null?+((z-a)/60).toFixed(2):'','Cylinders collected after (h)':r.picked?+hrs(r.made,r.picked):'','Lab 7d values MPa':bk[7]?bk[7].v.join(' '):'','Lab 7d avg MPa':bk[7]?+mean(bk[7].v).toFixed(1):'','Lab 28d values MPa':bk[28]?bk[28].v.join(' '):'','Lab 28d avg MPa':bk[28]?+mean(bk[28].v).toFixed(1):'','Lab 28d result':bk[28]?breakEval(r,28,bk[28]).txt:'','Out of limits trucks':r.trucks.filter(t=>slumpBad(r.mix,t)||tempBad(t)).length,'Address':m.locText||''});
     for(const t of r.trucks){const r7=t.res&&t.res[7],r28=t.res&&t.res[28],e7=r7&&breakEval(r,7,r7),e28=r28&&breakEval(r,28,r28);
-      trucks.push({'Work day':day,'Site':r.site,'Code':r.code,'Technicians':who,'Class':r.cls,'Cement kg/m3':r.mix,'Truck no':t.no,'Qty m3':+t.qty||'','Plant no':t.plant,'Batch time':t.batch,'Arrival':t.arr,'Start':t.st,'Finish':t.fin,'Slump in (plant)':+t.sin||'','Slump loss mm':t.sin&&t.slump!==''?+t.sin-+t.slump:'','Plant out':t.out,'Loaded by':t.opr,'Slump mm':+t.slump||'','Slump status':t.slump===''||!lim?'':slumpBad(r.mix,t)?'OUT OF LIMITS':'OK','Temp C':+t.temp||'','Temp status':t.temp===''?'':tempBad(t)?'REJECTED (over 35)':'OK','Checked':t.checked?'Yes':'No','Cylinders':+t.cyl||0,'Cylinder ref':t.ref,'Remarks':t.rem,'Slump photo':link(t.photo),'Cylinders photo':link(t.cph),'7d MPa avg':r7?+e7.a.toFixed(1):'','7d % of class':e7&&e7.pct?Math.round(e7.pct):'','28d MPa avg':r28?+e28.a.toFixed(1):'','28d result':e28?e28.txt:''});
-      if(+t.cyl>0)for(const age of [7,28]){const res=t.res&&t.res[age];brk.push({'Site':r.site,'Code':r.code,'Class':r.cls,'Truck no':t.no,'Cylinder ref':t.ref,'Age days':age,'Due date':addDays(cal(r.made),age),'Values MPa':res?res.v.join(' '):'','Average MPa':res?+mean(res.v).toFixed(1):'','Result':res?breakEval(r,age,res).txt:'Not entered yet'})}}}
+      trucks.push({'Work day':day,'Site':r.site,'Code':r.code,'Lab code':labOf(r),'Technicians':who,'Class':r.cls,'Cement kg/m3':r.mix,'Truck no':t.no,'Qty m3':+t.qty||'','Plant no':t.plant,'Batch time':t.batch,'Arrival':t.arr,'Start':t.st,'Finish':t.fin,'Slump in (plant)':+t.sin||'','Slump loss mm':t.sin&&t.slump!==''?+t.sin-+t.slump:'','Plant out':t.out,'Loaded by':t.opr,'Slump mm':+t.slump||'','Slump status':t.slump===''||!lim?'':slumpBad(r.mix,t)?'OUT OF LIMITS':'OK','Temp C':+t.temp||'','Temp status':t.temp===''?'':tempBad(t)?'REJECTED (over 35)':'OK','Checked':t.checked?'Yes':'No','Cylinders':+t.cyl||0,'Cylinder ref':t.ref,'Remarks':t.rem,'Slump photo':link(t.photo),'Cylinders photo':link(t.cph),'7d MPa avg':r7?+e7.a.toFixed(1):'','7d % of class':e7&&e7.pct?Math.round(e7.pct):'','28d MPa avg':r28?+e28.a.toFixed(1):'','28d result':e28?e28.txt:''});
+      if(+t.cyl>0)for(const age of [7,28]){if(bk[age])continue;const res=t.res&&t.res[age];brk.push({'Site':r.site,'Code':r.code,'Lab code':labOf(r),'Class':r.cls,'Truck no':t.no,'Cylinder ref':t.ref,'Age days':age,'Due date':addDays(cal(r.made),age),'Values MPa':res?res.v.join(' '):'','Average MPa':res?+mean(res.v).toFixed(1):'','Result':res?breakEval(r,age,res).txt:'Not entered yet'})}}}
+  for(const r of recs){const bk=(r.meta&&r.meta.brk)||{};for(const age of [7,28])if(bk[age])brk.push({'Site':r.site,'Code':r.code,'Lab code':labOf(r),'Class':r.cls,'Truck no':'All (lab)','Cylinder ref':'','Age days':age,'Due date':addDays(cal(r.made),age),'Values MPa':bk[age].v.join(' '),'Average MPa':+mean(bk[age].v).toFixed(1),'Result':breakEval(r,age,bk[age]).txt})}
   if(LIVE&&monthLoads.mo!==month){try{const d=await call({action:'loads',token:me.token,month});if(d.loads)monthLoads={mo:month,rows:d.loads,shifts:d.shifts||[]}}catch(e){}}
   const mrows=(()=>{const m=new Map();(monthLoads.mo===month?monthLoads.rows:[]).forEach(x=>m.set(x.id,x));db.loads.forEach(x=>{if(x.day.startsWith(month))m.set(x.id,x)});return [...m.values()].sort((a,b)=>a.inT-b.inT)})();
   const loadRows=mrows.map(x=>({'Plant day':x.day,'Plant':x.plant,'Operator':x.op,'Shift':shKind(x.op,x.day,x.inT),'Site code':x.site,'Truck no':x.truck,'Pump':x.pump,'Location':x.loc,'Qty m3':x.qty,'In':hhmm(x.inT),'Out':x.outT?hhmm(x.outT):'','Class':x.cls,'Cement':x.cem,'Cement type':x.ctype,'SP %':x.sp,'RP %':x.rp,'Water':x.water,'Slump in':x.slumpIn,'Remark':x.remark,'Shift confirmed':x.confirmed?'Yes':'No'}));
@@ -462,15 +467,41 @@ function showPlant(day,plant,op,rows){showHtmlReport('Plant report '+day+' '+pla
 /* cylinder sampling sheet (A4 portrait) */
 function sampHTML(day){const e=esc,recs=db.recs.filter(r=>cal(r.made)===day&&r.trucks.some(t=>+t.cyl>0)).sort((a,b)=>a.made-b.made),d7=longD(addDays(day,7)),d28=longD(addDays(day,28));
   const items=recs.map(r=>{const n=total(r),k7=Math.ceil(n/2),k28=n-k7,m=r.meta||{};return{r,m,n,k7,k28,rows:Math.max(k7,k28,1)}});
-  const pages=[];let cur=[],used=0;items.forEach(it=>{if(used+it.rows>22&&cur.length){pages.push(cur);cur=[];used=0}cur.push(it);used+=it.rows});pages.push(cur);
+  /* one sheet per day: the row height shrinks so every site fits; a second page only after 46 rows */
+  const pages=[];let cur=[],used=0;items.forEach(it=>{if(used+it.rows>46&&cur.length){pages.push(cur);cur=[];used=0}cur.push(it);used+=it.rows});pages.push(cur);
   let num=0;
-  return pages.map(part=>`<section class="paper port"><table class="hd"><tr><td class="lg"><img alt="" src="${RLOGO}"></td><td class="co"><b>مصنع العضيب للخرسانة الجاهزة والبلك _ لصاحبه ماجد محمد العضيب</b><br><b>Alodhaib Factory For Ready Mix Concrete,Block_Owner Majid Mo. Alodhaib</b></td></tr></table>
+  return pages.map(part=>{const N=Math.max(1,part.reduce((s,it)=>s+it.rows,0)),rh=Math.max(4.6,Math.min(10,Math.floor(2100/N)/10)),fs=rh>=8?11:rh>=6?10:8.5;
+   return `<section class="paper port" style="--rh:${rh}mm;--fs:${fs}px"><table class="hd"><tr><td class="lg"><img alt="" src="${RLOGO}"></td><td class="co"><b>مصنع العضيب للخرسانة الجاهزة والبلك _ لصاحبه ماجد محمد العضيب</b><br><b>Alodhaib Factory For Ready Mix Concrete,Block_Owner Majid Mo. Alodhaib</b></td></tr></table>
    <table class="qh"><tr><td style="width:27%">Dec.Ref-No : QC-21-03-01</td><td>Comprssiv Strenth ASTM C39-18 ASTM C31</td><td style="width:22%">Rev.Date :17-06-2019</td><td style="width:14%">Rev. No : 00</td></tr></table>
    <table class="grid qc"><colgroup><col style="width:4%"><col style="width:19%"><col style="width:8%"><col style="width:6%"><col style="width:8%"><col style="width:7%"><col style="width:9%"><col style="width:5%"><col style="width:5%"><col style="width:11%"><col style="width:5%"><col style="width:13%"></colgroup>
    <thead><tr><th colspan="2" rowspan="2">Casting Date</th><td colspan="4" rowspan="2">${longD(day)}</td><th colspan="2" rowspan="2">Testing Date</th><th colspan="2">07 Days Age</th><th colspan="2">28 Days Age</th></tr>
    <tr><td colspan="2">${d7}</td><td colspan="2">${d28}</td></tr>
    <tr><th>NO.</th><th>Site Name</th><th>Code</th><th>Class</th><th>Cement Content</th><th>Cement Type</th><th>Structure Elements</th><th>Tech</th><th>Cyl. No.</th><th>Mpa cyl</th><th>Cyl. No.</th><th>Mpa cyl</th></tr></thead>
-   <tbody>${part.map(it=>{num++;const {r,m,k7,k28,rows}=it,who=[r.by,...(r.co||[])].join(' + ');return Array.from({length:rows},(_,i)=>`<tr>${i===0?`<td rowspan="${rows}">${num}</td><td rowspan="${rows}">${e(r.site)}${m.locText?' / '+e(m.locText):''}</td><td rowspan="${rows}">${e(r.code)}</td><td rowspan="${rows}">${e(String(r.cls||'').replace(/^\D+/,''))}</td><td rowspan="${rows}">${e(r.mix)}</td><td rowspan="${rows}">${e(m.cemType||'')}</td><td rowspan="${rows}">${e(m.structure||'')}</td><td rowspan="${rows}" class="vt"><span>${e(who)}</span></td>`:''}<td>${i<k7?i+1:''}</td><td></td><td>${i<k28?k7+i+1:''}</td><td></td></tr>`).join('')}).join('')||`<tr><td colspan="12" style="height:20mm">No cylinders sampled on this day.</td></tr>`}</tbody></table></section>`).join('')}
+   <tbody>${part.map(it=>{num++;const {r,m,k7,k28,rows}=it,bk=m.brk||{},v7=(bk[7]&&bk[7].v)||[],v28=(bk[28]&&bk[28].v)||[],who=[r.by,...(r.co||[])].join(' + ');return Array.from({length:rows},(_,i)=>`<tr>${i===0?`<td rowspan="${rows}">${num}</td><td rowspan="${rows}">${e(r.site)}${m.locText?' / '+e(m.locText):''}</td><td rowspan="${rows}">${e(labOf(r))}</td><td rowspan="${rows}">${e(String(r.cls||'').replace(/^\D+/,''))}</td><td rowspan="${rows}">${e(r.mix)}</td><td rowspan="${rows}">${e(m.cemType||'')}</td><td rowspan="${rows}">${e(m.structure||'')}</td><td rowspan="${rows}" class="vt"><span>${e(who)}</span></td>`:''}<td>${i<k7?i+1:''}</td><td>${i<k7&&v7[i]!=null?v7[i]:''}</td><td>${i<k28?k7+i+1:''}</td><td>${i<k28&&v28[i]!=null?v28[i]:''}</td></tr>`).join('')}).join('')||`<tr><td colspan="12" style="height:20mm">No cylinders sampled on this day.</td></tr>`}</tbody></table></section>`}).join('')}
+/* lab technician: gives each sample its lab code */
+const labNext=()=>{const n=db.recs.map(r=>labOf(r)).filter(v=>/^\d+$/.test(v)).map(Number);return n.length?String(Math.max(...n)+1):''};
+function lcodeView(){const todo=db.recs.filter(r=>!labOf(r)).sort((a,b)=>a.made-b.made),done=db.recs.filter(r=>labOf(r)).sort((a,b)=>b.made-a.made).slice(0,25),nx=labNext(),sday=shDay||cal(now());
+  const card=(r,coded)=>{const[c,t]=recState(r),ready=!coded&&(r.demold||r.arrived),m=r.meta||{};
+   return `<div class="card"><div class="row"><div><h2>${esc(r.site)}</h2><p class="mut">${L('Site code','كود الموقع')} <bdi>${esc(r.code||'-')}</bdi> · ${esc(r.cls)} · ${esc(r.mix)} kg · ${total(r)} ${L('cylinders','سلندر')}</p><p class="mut">${esc([r.by,...(r.co||[])].join(' + '))} · ${fmt(r.made)}${m.locText?' · '+esc(m.locText):''}</p></div><span class="tag ${c}">${ready?L('Ready','جاهزة'):t}</span></div>
+   <div class="two"><label>${L('Lab code','كود المعمل')}<input id="lc-${esc(r.id)}" inputmode="text" autocomplete="off" value="${coded?esc(labOf(r)):''}" placeholder="${coded?'':(nx?L('Next: ','التالي: ')+nx:L('Type the code','اكتب الكود'))}"></label><button class="main" data-a="labsave" data-id="${esc(r.id)}">${coded?L('Change','تعديل'):L('Save code','احفظ الكود')}</button></div></div>`};
+  return `<div class="card"><p class="mut">${L('Give each site its code. Leave the box empty and press Save to use the next number. The code appears in the breaking sheet.','اديله كود لكل موقع. سيب الخانة فاضية ودوس احفظ عشان ياخد الرقم اللي بعده. الكود بيظهر في ورقة الكسر.')}</p></div>`+
+   `<div class="card"><h2>${L('Cylinder sampling sheet (A4)','ورقة عينات السلندرات (A4)')}</h2><p class="big"><bdi>${dmy(sday)}</bdi></p><div class="two"><button data-a="snav" data-s="-1">${L('Previous day','اليوم اللي قبله')}</button><button data-a="snav" data-s="1">${L('Next day','اليوم اللي بعده')}</button></div><button class="main" data-a="sopen">${L('Open the sheet (PDF)','افتح الورقة (PDF)')}</button></div>`+
+   `<h2 class="sec">${L('Waiting for a code','مستنية كود')} (${todo.length})</h2>`+(todo.map(r=>card(r,false)).join('')||`<div class="card">${L('Every sample has a code.','كل العينات ليها كود.')}</div>`)+
+   `<h2 class="sec">${L('Coded recently','اتكودت مؤخراً')}</h2>`+(done.map(r=>card(r,true)).join('')||`<div class="card">${L('None yet.','لسه مفيش.')}</div>`)}
+/* lab technician: break results by casting day, per cylinder */
+let lrDay='',lrAge=7,lrQ='';
+function lresView(){const today=cal(now()),day=lrDay||addDays(today,-lrAge),q=lrQ.trim();
+  const recs=db.recs.filter(r=>total(r)>0&&(q?labOf(r).includes(q):cal(r.made)===day)).sort((a,b)=>(+labOf(a)||1e9)-(+labOf(b)||1e9)||a.made-b.made);
+  const card=r=>{const n=total(r),k7=Math.ceil(n/2),k=lrAge===7?k7:n-k7,base=lrAge===7?0:k7,bk=(r.meta&&r.meta.brk&&r.meta.brk[lrAge])||null,ev=bk?breakEval(r,lrAge,bk):null;
+   return `<div class="card"><div class="row"><div><h2>${labOf(r)?`<bdi>${esc(labOf(r))}</bdi> · `:''}${esc(r.site)}</h2><p class="mut">${esc(r.cls)} · ${n} ${L('cylinders','سلندر')} · ${esc([r.by,...(r.co||[])].join(' + '))}</p></div>${ev?`<span class="tag ${ev.cls}">${mean(bk.v).toFixed(1)} MPa${ev.txt?' · '+esc(ev.txt):''}</span>`:''}</div>
+   <div class="ogrid">${Array.from({length:k},(_,i)=>`<label>${L('Cyl.','سلندر')} ${base+i+1}<input id="lr-${esc(r.id)}-${i}" inputmode="decimal" value="${bk&&bk.v[i]!=null?bk.v[i]:''}" autocomplete="off"></label>`).join('')}</div>
+   <button class="main" data-a="lrsave" data-id="${esc(r.id)}" data-k="${k}">${L('Save the result','احفظ النتيجة')}</button></div>`};
+  return `<div class="card"><div class="two"><button class="main" data-a="lrset" data-age="7">${L('Today: 7-day breaks','كسر 7 أيام النهارده')}</button><button class="main" data-a="lrset" data-age="28">${L('Today: 28-day breaks','كسر 28 يوم النهارده')}</button></div>
+   <div class="two"><button data-a="lrage" data-age="7" aria-pressed="${lrAge===7}">${L('7 days','7 أيام')}</button><button data-a="lrage" data-age="28" aria-pressed="${lrAge===28}">${L('28 days','28 يوم')}</button></div>
+   <p class="mut">${L('Casting date','تاريخ الصب')}</p><p class="big"><bdi>${dmy(day)}</bdi></p><p class="mut">${L('Break date','تاريخ الكسر')} <bdi>${dmy(addDays(day,lrAge))}</bdi></p>
+   <div class="two"><button data-a="lrnav" data-s="-1">${L('Previous day','اليوم اللي قبله')}</button><button data-a="lrnav" data-s="1">${L('Next day','اليوم اللي بعده')}</button></div>
+   <label>${L('Or search by the lab code','أو دوّر بكود المعمل')}<input id="lr-q" inputmode="numeric" value="${esc(lrQ)}" autocomplete="off" placeholder="1429"></label></div>`+
+   (recs.map(card).join('')||`<div class="card">${q?L('No sample has this code.','مفيش عينة بالكود ده.'):L('No samples were cast on this day.','مفيش عينات اتصبت في اليوم ده.')}</div>`)}
 function pickView(){
   const list=db.recs.filter(r=>!r.demold).sort((a,b)=>a.made-b.made);
   const btn=r=>{const s=!r.picked?['picked',L('I collected the cylinders','استلمت العينات')]:!r.arrived?['arrived',L('Arrived at lab','وصلت المعمل')]:['demold',L('Demoulded','اتفكت')];return `<button class="main" data-a="step" data-s="${s[0]}" data-id="${esc(r.id)}">${s[1]}</button>`};
@@ -537,14 +568,14 @@ function render(){
   $('#h1').textContent=L('Site samples tracker','متابعة عينات الموقع');$('#lang').textContent=L('عربي','English');status_();
   $('#who').innerHTML=me?`<button data-a="logout">${esc(me.name)} · ${L('Sign out','خروج')}</button>`:'';
   if(!me){$('#nav').innerHTML='';$('#view').innerHTML=loginView();return}
-  const T=operator()?[['oload',L('Loading','التحميل')],['oshift',L('My shift','وردتي')]]:[['team',boss()?L('Team','الفنيين'):L('My status','حالتي')]];
-  if(boss())T.push(['recs',L('Records','السجلات')],['daily',L('Daily report','تقرير يومي')],['breaks',L('Breaks','جدول الكسر')+(dueCount()?` (${dueCount()})`:'')],['plants',L('Plants','المحطات')],['pay',L('Payments','المستحقات')]);
-  else if(operator()){}
+  const T=operator()?[['oload',L('Loading','التحميل')],['oshift',L('My shift','وردتي')]]:lab()?[['lcode',L('Sample codes','ترقيم العينات')],['lres',L('Break results','نتايج الكسر')]]:[['team',boss()?L('Team','الفنيين'):L('My status','حالتي')]];
+  if(boss())T.push(['recs',L('Records','السجلات')],['daily',L('Daily report','تقرير يومي')],['breaks',L('Breaks','جدول الكسر')+(dueCount()?` (${dueCount()})`:'')],['plants',L('Plants','المحطات')],['lcode',L('Lab codes','أكواد المعمل')],['lres',L('Break results','نتايج الكسر')],['pay',L('Payments','المستحقات')]);
+  else if(operator()||lab()){}
   else if(collector())T.push(['pick',L('Pickup','الاستلام')],['breaks',L('Breaks','جدول الكسر')+(dueCount()?` (${dueCount()})`:'')]);
   else T.push(['pour',L('New pour','صبة جديدة')],['pay',L('My pay','مستحقاتي')]);
   if(!T.some(([k])=>k===tab))tab=T[0][0];
   $('#nav').innerHTML=T.map(([k,l])=>`<button data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
-  $('#view').innerHTML=healthBar()+{team:teamView,pour:pourView,pick:pickView,recs:recsView,daily:dailyView,breaks:breaksView,plants:plantsView,oload:oloadView,oshift:oshiftView,pay:payView}[tab]();hint();alertBox();
+  $('#view').innerHTML=healthBar()+{team:teamView,pour:pourView,pick:pickView,recs:recsView,daily:dailyView,breaks:breaksView,plants:plantsView,oload:oloadView,oshift:oshiftView,lcode:lcodeView,lres:lresView,pay:payView}[tab]();hint();alertBox();
 }
 
 document.addEventListener('input',e=>{if(e.target.id==='note'){note=e.target.value;return}const d=e.target.dataset;
@@ -556,7 +587,10 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classL
 document.addEventListener('change',e=>{const i=e.target.dataset.photo,pk=e.target.dataset.pk||'photo',f=e.target.files?.[0];if(i==null||!f)return;const t=draft.trucks[i],img=new Image(),u=URL.createObjectURL(f);
   img.onload=()=>{const k=Math.min(1,560/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);t[pk]=c.toDataURL('image/jpeg',.55);if(!t.arr){t.arr=hhmm(now());if(!t.st)t.st=t.arr}URL.revokeObjectURL(u);saveDraft();render()};
   img.onerror=()=>say(L('Could not read that photo. Try another one.','الصورة ما اتقرتش. جرب صورة تانية.'));img.src=u});
-document.addEventListener('change',e=>{const d=e.target.dataset;if(d.t!=null&&(d.k==='no'||d.k==='arr'))matchLoad(+d.t);if(d.k==='code'&&d.t==null)draft.trucks.forEach((_,i)=>matchLoad(i));if(d.ol==='site')olAutofill()});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.t!=null&&(d.k==='no'||d.k==='arr'))matchLoad(+d.t);if(d.k==='code'&&d.t==null)draft.trucks.forEach((_,i)=>matchLoad(i));if(d.ol==='site')olAutofill();
+  if(d.ol==='loc'||d.ol==='remark'){const v0=e.target.value,v1=d.ol==='loc'?v0.replace(/[A-Za-z][A-Za-z']*/g,w=>w[0].toUpperCase()+w.slice(1).toLowerCase()):v0.replace(/^\s*[a-z]/,m=>m.toUpperCase());if(v1!==v0){e.target.value=v1;ol[d.ol]=v1;store('ol',ol)}}
+  if(e.target.id==='lr-q'){lrQ=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.dataset||e.target.dataset.ol==null)return;e.preventDefault();const f=[...document.querySelectorAll('[data-ol]')],i=f.indexOf(e.target),n=f[i+1];if(n){n.focus();if(n.select&&n.tagName==='INPUT'&&n.type!=='time')n.select()}else{const b=document.querySelector('[data-a="olstart"],[data-a="olfinish"]');if(b)b.focus()}});
 document.addEventListener('input',e=>{const k=e.target.dataset.ol;if(!k)return;ol[k]=e.target.value;if(k==='inS')ol.ref=ol.ref||now();store('ol',ol)});
 async function getNames(){try{const r=await call({action:'names'});if(r.names){names=r.names;store('names',names);if(!me)render()}}catch(e){if(!names.length)say(L('No connection. Connect to the internet to sign in the first time.','مفيش نت. أول دخول لازم يكون والنت شغال.'))}}
 function saveTrucks(){if(!draft.site?.trim()||!(+draft.qty>0))return say(L('Enter the site name and quantity first.','اكتب اسم الموقع والكمية الأول.'));
@@ -624,6 +658,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(a==='pmonth'){const cur=pdPick||curPlantDay(),d=new Date(cur.slice(0,7)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+(+s));pdPick=d.toISOString().slice(0,10);render()}
   if(a==='pprint'){const d=b.dataset;const rows=plantRows().filter(x=>x.day===d.day&&x.op===d.op);showPlant(d.day,d.plant,d.op,rows)}
   if(a==='preopen'){act({type:'reopen',day:b.dataset.day,name:b.dataset.op});render()}
+  if(a==='labsave'){const inp=document.getElementById('lc-'+id),r=db.recs.find(x=>x.id===id);if(!r||!inp)return;let code=inp.value.trim();const had=!!labOf(r);if(!code&&!had)code=labNext();
+    if(!code)return say(L('Type the first code once. After that the next number is suggested.','اكتب أول كود مرة واحدة. بعد كده الرقم اللي بعده بيتقترح لوحده.'),true);
+    const dup=db.recs.find(x=>x.id!==id&&labOf(x)===code);if(dup)return say(L(`Code ${code} is already used for ${dup.site}.`,`الكود ${code} مستخدم لموقع ${dup.site}.`),true);
+    act({type:'labcode',id,code});render();say(L(`Code ${code} saved.`,`الكود ${code} اتحفظ.`))}
+  if(a==='lrset'){lrAge=+b.dataset.age;lrDay='';lrQ='';render()}
+  if(a==='lrage'){lrAge=+b.dataset.age;render()}
+  if(a==='lrnav'){lrQ='';lrDay=addDays(lrDay||addDays(cal(now()),-lrAge),+s);render()}
+  if(a==='lrsave'){const vals=[];for(let i=0;i<+b.dataset.k;i++){const v=parseFloat(String((document.getElementById(`lr-${id}-${i}`)||{}).value||'').replace(',','.'));if(v>0&&v<200)vals.push(v)}
+    act({type:'labresult',id,age:lrAge,vals});render();say(vals.length?L('Result saved.','النتيجة اتحفظت.'):L('Result cleared.','النتيجة اتمسحت.'))}
   if(a==='snav'){const cur=shDay||cal(now());shDay=+s?addDays(cur,+s):'';render()}
   if(a==='sopen')showHtmlReport('Cylinder sheet '+(shDay||cal(now())),sampHTML(shDay||cal(now())));
   if(a==='dnav'){const cur=dayPick||dayOf(now());dayPick=+s?new Date(new Date(cur+'T00:00:00Z').getTime()+(+s)*864e5).toISOString().slice(0,10):'';render()}

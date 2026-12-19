@@ -26,6 +26,13 @@ label{display:grid;gap:3px;font-size:13px;color:var(--mut)}label input,label sel
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .truck{border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px}
 .chk{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px}.chk input{width:20px;height:20px;flex:none}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.otab{border-collapse:collapse;width:100%;font-size:13px}.otab td,.otab th{border-bottom:1px solid var(--line);padding:5px 7px;text-align:left;white-space:nowrap}.otab th{color:var(--mut);font-weight:600}
+.albtn{display:flex;gap:6px;flex-wrap:wrap}.albtn button{flex:1}
+#alertbox{position:fixed;inset:0;z-index:50;background:rgba(150,0,0,.94);color:#fff;display:flex;flex-direction:column;gap:12px;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px;overflow:auto}
+#alertbox h2{font-size:22px;margin:0}#alertbox .al{background:#fff;color:#400;border-radius:10px;padding:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}#alertbox .al b{font-size:20px}#alertbox button{font-size:18px;padding:12px 22px}
+.warnbar{background:#fff3cd;color:#664d03;border:1px solid #e0b84a;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.lim{font-size:12px;margin:0}.rbad{color:#c00000!important;font-weight:700}.rsmall{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
 .tag{font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:99px;padding:1px 9px}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:center}.row>div{min-width:0;overflow-wrap:anywhere}
@@ -46,9 +53,11 @@ details.more{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:
 .paper .grid th{background:#c6e0a3;height:10mm;font-size:9px}.paper .grid td{height:7mm}.paper .grid td.rem{font-size:9px}
 .paper .sign{display:flex;justify-content:space-between;padding:5px 60px 4px;font-size:11px;font-weight:700}
 .paper .rev td{height:5mm;font-size:8px;color:#000}
-.paper .dhead td{height:15mm;font-size:11px;font-weight:400}.paper .dhead img{height:13mm;max-width:100%}.paper .tn td{background:#e8e8e8;text-align:left;font-size:11px;height:6.5mm}.paper .tot td{background:#f3f3f3}.paper .grid td.l{text-align:left}.paper .blk{break-inside:avoid;margin-bottom:5mm}.paper .sub{font-size:9px;font-weight:400}
-@page{size:A4 landscape;margin:6mm}
-@media print{html,body{background:#fff!important}main,.rbar,.rhelp{display:none!important}#report{padding:0!important}.rscroll{overflow:visible!important}.paper{margin:0;width:auto;break-after:page}.paper:last-child{break-after:auto}.paper,.paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.paper .dhead td{height:15mm;font-size:11px;font-weight:400}.paper .dhead img{height:13mm;max-width:100%}.paper .tn td{background:#e8e8e8;text-align:left;font-size:11px;height:6.5mm}.paper .tot td{background:#f3f3f3}.paper .grid td.l{text-align:left}.paper .blk{break-inside:avoid;margin-bottom:5mm}.paper .sub{font-size:9px;font-weight:400}.paper.port{width:198mm}.paper .pl td{height:7.2mm;font-size:10px}.paper .pl th{background:#fff;height:9mm}.paper .pl td.l{text-align:left}.paper .hs td{height:7mm;font-size:11px}.paper td.out{background:#ffc7c7!important;color:#b00000;font-weight:700}
+#report,#report *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper.port{width:198mm}.paper .qh td{height:7mm;font-size:10px}.paper .qc th{background:#d9d9d9;font-size:9px;height:9mm}.paper .qc td{height:10mm;font-size:11px}.paper .qc td.vt{padding:0}.paper .qc td.vt span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px}
+@page{size:A4 landscape;margin:6mm}@page port{size:A4 portrait;margin:6mm}.paper.port{page:port}
+@media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}html,body{background:#fff!important}main,.rbar,.rhelp{display:none!important}#report{padding:0!important}.rscroll{overflow:visible!important}.paper{margin:0;width:auto;break-after:page}.paper:last-child{break-after:auto}.paper,.paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 img.th{width:64px;height:64px;object-fit:cover;border-radius:6px}
 a{color:var(--accent)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center}
@@ -100,13 +109,20 @@ const demo=()=>({
  techs:[['Tawqeer','plant',90],['Shoaib','plant',35],['Zain','site',120],['Noreen','onway',15],['Saeed','back',10],['Turab','plant',20]].map(([name,s,m])=>({name,role:name==='Turab'?'collector':'tech',s,since:now()-m*6e4,note:s==='plant'?'':'Example site'})),
  recs:[['e1','Zain',[],'Example site A','EX-01',80,26],['e2','Zain',[],'Example site B','EX-02',420,25],['e3','Zain',['Saeed'],'Example site C','EX-03',400,24]]
   .map(([id,by,co,site,code,qty,h])=>({id,by,co,site,code,qty,cls:'C35',loc:'',made:now()-h*H,trucks:[{no:'101',slump:'120',cyl:4,checked:true,photo:''}]}))});
-let db=load(LIVE?'db':'demo',null)||(LIVE?{techs:[],recs:[]}:demo());
+let db=load(LIVE?'db':'demo',null)||(LIVE?{techs:[],recs:[]}:demo());db.loads=db.loads||[];db.alerts=db.alerts||[];db.shifts=db.shifts||[];
 let me=load(LIVE?'me':'demo-me',null);          // {name,role,token}
 let queue=load('queue',[]), names=load('names',[]), lastSync=load('lastSync',0), syncing=false;
-const slim=()=>({techs:db.techs,recs:db.recs.map(r=>({...r,trucks:r.trucks.map(t=>({...t,photo:String(t.photo||'').startsWith('data:')?'':t.photo,cph:String(t.cph||'').startsWith('data:')?'':t.cph}))}))});
+const slim=()=>({techs:db.techs,loads:db.loads||[],alerts:db.alerts||[],shifts:db.shifts||[],recs:db.recs.map(r=>({...r,trucks:r.trucks.map(t=>({...t,photo:String(t.photo||'').startsWith('data:')?'':t.photo,cph:String(t.cph||'').startsWith('data:')?'':t.cph}))}))});
 const persist=()=>{const a=store(LIVE?'db':'demo',slim()),b=store('queue',queue);if(!a||!b)say(L('Phone storage is full. Connect to the internet now so nothing is lost.','مساحة الموبايل مليانة. افتح النت دلوقتي عشان مفيش حاجة تضيع.'),true)};
 const tech=n=>db.techs.find(t=>t.name===n);
-const boss=()=>me?.role==='manager', collector=()=>me?.role==='collector';
+const boss=()=>me?.role==='manager', collector=()=>me?.role==='collector', operator=()=>me?.role==='operator';
+const pday=t=>new Date(t+9*H).toISOString().slice(0,10),dmy=d=>String(d).split('-').reverse().join('-'),shiftOf=t=>{const h=+hhmm(t).slice(0,2);return h>=8&&h<20?'Day':'Night'};
+const openShift=n=>(db.shifts||[]).filter(s=>s.op===n&&!s.end).sort((a,b)=>b.start-a.start)[0];
+const shAll=()=>{const m=new Map();[...(monthLoads.shifts||[]),...(db.shifts||[])].forEach(s=>m.set(s.id,s));return [...m.values()]};
+const shKind=(op,day,t)=>{const s=shAll().filter(x=>x.op===op&&x.day===day).sort((a,b)=>a.start-b.start)[0];return s?s.kind:shiftOf(t)};
+const curPlantDay=()=>{const s=(db.shifts||[]).slice().sort((a,b)=>b.start-a.start)[0];return s?s.day:pday(now())};
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'],longD=d=>{const [y,m,dd]=String(d).split('-');return dd+' '+MN[+m-1]+' '+y};
+const tms=(hm,ref)=>{const m=/^(\d\d):(\d\d)$/.exec(hm||'');if(!m)return 0;const base=Date.parse(new Date(ref+3*H).toISOString().slice(0,10)+'T00:00:00Z')-3*H;let t=base+(+m[1]*60+ +m[2])*6e4;if(t-ref>12*H)t-=24*H;else if(ref-t>12*H)t+=24*H;return t};
 
 // The same change the server makes, applied on the phone at once.
 function applyLocal(o,by){
@@ -120,6 +136,14 @@ function applyLocal(o,by){
   if(o.type==='finish'&&r&&r.by===by){r.meta={...(r.meta||{}),finished:o.at};move(tech(by),'back')}
   if(o.type==='addtrucks'&&r&&r.by===by){if(r.meta&&r.meta.finished){const m0={...r.meta};delete m0.finished;r.meta=m0}const have=new Set(r.trucks.map(t=>t.tid));o.trucks.forEach(t=>{if(!have.has(t.tid))r.trucks.push({...t})});if(o.qty>0)r.qty=o.qty;if(o.co)r.co=[...o.co];if(o.loc)r.loc=o.loc;if(o.meta){const m={...(r.meta||{})};Object.entries(o.meta).forEach(([k,v])=>{if(v&&(k!=='depart'||!m.depart))m[k]=v});r.meta=m}}
   if(o.type==='step'&&r&&!r[o.step]){r[o.step]=o.at;r[o.step+'By']=by}
+  if(o.type==='result'&&r){const t=r.trucks.find(x=>x.tid===o.tid);if(t){t.res={...(t.res||{})};if(o.vals&&o.vals.length)t.res[o.age]={v:o.vals,at:o.at,by};else delete t.res[o.age]}}
+  if(o.type==='shiftstart'&&!db.shifts.find(x=>x.id===o.id)&&!openShift(by)){const h=+hhmm(o.at).slice(0,2);db.shifts.push({id:o.id,plant:(me&&me.plant)||'',op:by,start:o.at,end:0,day:pday(o.at),kind:h>=5&&h<15?'Day':'Night',auto:0,total:0})}
+  if(o.type==='load'){const q=o.load,ex=db.loads.find(x=>x.id===q.id),os=openShift(by),row={...q,qty:+q.qty||0,op:ex?ex.op:by,plant:ex?ex.plant:(me&&me.plant)||'',day:ex?ex.day:(os?os.day:pday(q.inT||o.at)),confirmed:ex?ex.confirmed:0};if(ex)Object.assign(ex,row);else db.loads.push(row)}
+  if(o.type==='loaddel')db.loads=db.loads.filter(x=>x.id!==o.id);
+  if(o.type==='confirm'){const sh=openShift(by);if(sh){db.loads.forEach(x=>{if(x.op===by&&x.day===sh.day&&!x.confirmed)x.confirmed=o.at});sh.end=o.at;sh.total=db.loads.filter(x=>x.op===by&&x.day===sh.day).reduce((a,x)=>a+x.qty,0)}}
+  if(o.type==='reopen'){db.loads.forEach(x=>{if(x.op===o.name&&x.day===o.day)x.confirmed=0});const sh=db.shifts.filter(x=>x.op===o.name&&x.day===o.day&&x.end).pop();if(sh){sh.end=0;sh.auto=0;sh.total=0}}
+  if(o.type==='alert'&&!db.alerts.find(x=>x.id===o.id)){const ld=db.loads.find(x=>x.id===o.lid);db.alerts.push({id:o.id,at:o.at,by,lid:o.lid,op:ld?ld.op:'',plant:ld?ld.plant:'',truck:ld?ld.truck:'',site:ld?ld.site:'',kind:o.kind,note:o.note||'',seen:0})}
+  if(o.type==='seen'){const a=db.alerts.find(x=>x.id===o.id);if(a&&!a.seen)a.seen=o.at}
   if(o.type==='delete')db.recs=db.recs.filter(x=>x.id!==o.id);
 }
 function act(op){
@@ -146,9 +170,10 @@ async function sync(){
     if(me!==who)return;
     if(d.error==='auth'){me=null;store('me',null);render();return}
     if(d.error)throw new Error(d.detail||d.error);
-    db={techs:d.techs,recs:d.recs};for(const q of queue)applyLocal(q.op,q.by);
+    db={techs:d.techs,recs:d.recs,loads:d.loads||[],alerts:d.alerts||[],shifts:d.shifts||[],health:d.health||null};if(d.me&&((d.me.plant!=null&&me.plant!==d.me.plant)||(d.me.name&&me.name!==d.me.name))){me.plant=d.me.plant;me.name=d.me.name||me.name;store('me',me)}for(const q of queue)applyLocal(q.op,q.by);
     lastSync=now();store('lastSync',lastSync);persist();
     if(!busy())render();
+    alertBox();
   }catch(e){/* no signal: entries stay queued */}
   finally{syncing=false;status_()}
 }
@@ -157,14 +182,14 @@ async function sync(){
 let tab='team', note='', month=dayOf(now()).slice(0,7), armed='';
 const META=['structure','pump','cemType','locText'];
 const hhmm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Riyadh'});
-const blank=()=>({no:'',qty:'',slump:'',temp:'',cyl:'',checked:false,photo:'',cph:'',plant:'',batch:'',arr:'',st:'',fin:'',ref:'',rem:''});
+const blank=()=>({lw:0,lid:'',opr:'',out:'',sin:'',no:'',qty:'',slump:'',temp:'',cyl:'',checked:false,photo:'',cph:'',plant:'',batch:'',arr:'',st:'',fin:'',ref:'',rem:''});
 const moreOpen=new Set();
 const newDraft=()=>({trucks:[blank()],loc:'',co:[],rid:''});
 const getDraft=n=>{const d=n&&load('draft-'+n,null);return d&&Array.isArray(d.trucks)&&d.trucks.length?{...newDraft(),...d}:newDraft()};
 let draft=getDraft(me?.name), dt=0;
 const saveDraft=()=>{if(!me)return;if(!store('draft-'+me.name,draft))say(L('Phone storage is full. Tap Save trucks now so nothing is lost.','مساحة الموبايل مليانة. دوس حفظ العربيات دلوقتي عشان مفيش حاجة تضيع.'),true)};
 const keepDraft=()=>{clearTimeout(dt);dt=setTimeout(saveDraft,400)};
-const isFilled=t=>!!(t.no||t.qty||t.slump||t.temp||t.cyl||t.photo||t.cph||t.checked||t.plant||t.batch||t.st||t.fin||t.ref||t.rem);
+const isFilled=t=>!!(t.no||t.qty||t.slump||t.temp||t.cyl||t.photo||t.cph||t.checked||t.plant||t.batch||t.fin||t.ref||t.rem);
 const unsaved=()=>draft.trucks.some(isFilled)||(!draft.rid&&!!(draft.site||draft.qty));
 let sticky=false;
 function say(t,keep){if(!keep&&sticky&&!t)return;sticky=!!keep;const m=$('#msg');m.textContent=t;m.className=keep?'bad':'ok'}
@@ -217,15 +242,18 @@ function pourView(){
    <label>${L('Slump (mm)','السلمب (مم)')}<input id="sl${i}" data-t="${i}" data-k="slump" type="number" inputmode="numeric" value="${esc(t.slump)}"></label>
    <label>${L('Concrete temp (°C)','حرارة الخرسانة (°C)')}<input id="tp${i}" data-t="${i}" data-k="temp" type="number" inputmode="decimal" value="${esc(t.temp)}"></label>
    <label>${L('Cylinders','عدد السلندرات')}<input id="cy${i}" data-t="${i}" data-k="cyl" type="number" inputmode="numeric" min="0" value="${esc(t.cyl)}"></label>
+   <label>${L('Plant no.','رقم المحطة')}<input id="pl${i}" data-t="${i}" data-k="plant" inputmode="numeric" value="${esc(t.plant)}"></label>
+   <div class="tm"><label>${L('Batch time','وقت الخلط')}<input id="bt${i}" data-t="${i}" data-k="batch" type="time" value="${esc(t.batch)}"></label><button data-a="now" data-t="${i}" data-k="batch">${L('Now','دلوقتي')}</button></div>
    <label class="chk"><input id="ck${i}" data-t="${i}" data-k="checked" type="checkbox" ${t.checked?'checked':''}> ${L('Truck checked','اتشيكت فعلي')}</label></div>
+   <p id="lm${i}" class="lim mut"></p>
+   <p id="ml${i}" class="lim mut"></p>
+   <div id="alb${i}" ${t.lid?'':'hidden'}><span class="mut">${L('Report this truck to the plant operator','بلّغ مشغل المحطة عن العربية دي')}</span><div class="albtn"><button data-a="al" data-t="${i}" data-s="dry">${L('Too dry','ناشفة')}</button><button data-a="al" data-t="${i}" data-s="wet">${L('Too wet','طرية')}</button><button data-a="al" data-t="${i}" data-s="other">${L('Other','غير كده')}</button></div><input id="an${i}" placeholder="${L('Note (optional)','ملاحظة (اختياري)')}"></div>
    <label>${L('Slump photo (required if the truck is checked)','صورة السلمب (إجبارية لو العربية اتشيكت)')}<input id="ph${i}" data-photo="${i}" type="file" accept="image/*" capture="environment"></label>
    ${t.photo?`<img class="th" alt="${L('Slump photo','صورة السلمب')}" src="${esc(t.photo)}">`:''}
    <label>${L('Cylinders photo (required if cylinders were made)','صورة السلندرات (إجبارية لو اتعمل سلندرات)')}<input id="cp${i}" data-photo="${i}" data-pk="cph" type="file" accept="image/*" capture="environment"></label>
    ${t.cph?`<img class="th" alt="${L('Cylinders photo','صورة السلندرات')}" src="${esc(t.cph)}">`:''}
    <details class="more" data-i="${i}" ${moreOpen.has(i)?'open':''}><summary>${L('More details for the report','تفاصيل زيادة للتقرير')}</summary>
-    <div class="two"><label>${L('Plant no.','رقم المحطة')}<input id="pl${i}" data-t="${i}" data-k="plant" value="${esc(t.plant)}"></label>
-    <label>${L('Batch time','وقت الخلط')}<input id="bt${i}" data-t="${i}" data-k="batch" type="time" value="${esc(t.batch)}"></label>
-    <label>${L('Arrival time','وقت الوصول')}<input id="ar${i}" data-t="${i}" data-k="arr" type="time" value="${esc(t.arr)}"></label>
+    <div class="two"><label>${L('Arrival time','وقت الوصول')}<input id="ar${i}" data-t="${i}" data-k="arr" type="time" value="${esc(t.arr)}"></label>
     <div class="tm"><label>${L('Starting time','بدء التفريغ')}<input id="st${i}" data-t="${i}" data-k="st" type="time" value="${esc(t.st)}"></label><button data-a="now" data-t="${i}" data-k="st">${L('Now','دلوقتي')}</button></div>
     <div class="tm"><label>${L('Finishing time','انتهاء التفريغ')}<input id="fn${i}" data-t="${i}" data-k="fin" type="time" value="${esc(t.fin)}"></label><button data-a="now" data-t="${i}" data-k="fin">${L('Now','دلوقتي')}</button></div>
     <label>${L('Cyl. reference','مرجع السلندرات')}<input id="rf${i}" data-t="${i}" data-k="ref" value="${esc(t.ref)}"></label></div>
@@ -247,10 +275,10 @@ const RLOGO="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUE
 function reportHTML(r){
   const m=r.meta||{}, rows=r.trucks, pages=Math.max(1,Math.ceil(rows.length/15)), e=esc;
   const date=new Date(r.made).toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'});
-  const first=rows.find(t=>t.arr), actual=first?first.arr:hhmm(r.made), tech=[r.by,...(r.co||[])].join(' & ');
+  const first=rows.find(t=>t.arr), actual=(r.meta&&r.meta.siteArr)?hhmm(r.meta.siteArr):first?first.arr:hhmm(r.made), tech=[r.by,...(r.co||[])].join(' & ');
   const sheet=p=>{
     const part=rows.slice(p*15,p*15+15);
-    const body=Array.from({length:15},(_,i)=>{const t=part[i]||{};return `<tr><td><b>${p*15+i+1}</b></td><td>${e(t.no)}</td><td>${e(t.qty)}</td><td>${e(t.plant)}</td><td>${e(t.batch)}</td><td>${e(t.arr)}</td><td>${e(t.st)}</td><td>${e(t.fin)}</td><td>${e(t.slump)}</td><td>${e(t.temp)}</td><td>${e(t.cyl)}</td><td>${e(t.ref)}</td><td class="rem">${e(t.rem)}</td></tr>`}).join('');
+    const body=Array.from({length:15},(_,i)=>{const t=part[i]||{};return `<tr><td><b>${p*15+i+1}</b></td><td>${e(t.no)}</td><td>${e(t.qty)}</td><td>${e(t.plant)}</td><td>${e(t.batch)}</td><td>${e(t.arr)}</td><td>${e(t.st)}</td><td>${e(t.fin)}</td><td${t.no&&slumpBad(r.mix,t)?' class="out"':''}>${e(t.slump)}</td><td${t.no&&tempBad(t)?' class="out"':''}>${e(t.temp)}</td><td>${e(t.cyl)}</td><td>${e(t.ref)}</td><td class="rem">${e(t.rem)}</td></tr>`}).join('');
     return `<section class="paper"><div class="ban">CONCRETE TESTING${pages>1?`<span>${p+1} / ${pages}</span>`:''}</div>
     <table class="hd"><tr><td class="co"><b class="big2">Alodhaib Factory</b><br><b>Concrete Ready Mix, Block</b><br><b>Owner Majid Mohamed Alodhaib</b><br><b class="sm">License No. 1010235060</b></td>
     <td class="std"><b>1-Sampling Freshly Mixed Concrete ASTM C-172<br>2-Tempreture of Fresh Concrete ASTM C-1064<br>3-Slump Of Concrete SASO 379 / ASTM C-143<br>4- Making And Curing Test Speciments ASTM C-31</b></td>
@@ -259,7 +287,7 @@ function reportHTML(r){
     <tr><th>Custmer:</th><td>${e([r.site,r.code].filter(Boolean).join(' / '))}</td><th>Date:</th><td>${e(date)}</td><th>Cement Type</th><td>${e(m.cemType)}</td></tr>
     <tr><th>Location:</th><td>${e(m.locText)}</td><th>Class:</th><td>${e(r.cls)}</td><th>Cement Quantity Kg/M³</th><td>${e(r.mix)}</td></tr>
     <tr><th>Structure:</th><td>${e(m.structure)}</td><th>Pump No:</th><td>${e(m.pump)}</td><th rowspan="2">Total Quantity M³</th><td rowspan="2">${e(r.qty)}</td></tr>
-    <tr><th>Starting time:</th><td>${m.depart?hhmm(m.depart):''}</td><th>Actual Starting Time:</th><td>${e(actual)}</td></tr></table>
+    <tr><th>Starting time:</th><td>${m.depart?hhmm(m.depart):e((rows.find(t=>t.out)||{}).out||actual)}</td><th>Actual Starting Time:</th><td>${e(actual)}</td></tr></table>
     <table class="grid"><colgroup><col style="width:4%"><col style="width:9%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>
     <thead><tr><th>No</th><th>Truck No</th><th>Qty m3</th><th>Plant No</th><th>Batch Time</th><th>Arrival Time</th><th>Starting Time</th><th>Finishing Time</th><th>Concrete Slump mm</th><th>Concrete Temp. C°</th><th>No.of cyl.Molded</th><th>Cyl.Referance</th><th>Remarks</th></tr></thead><tbody>${body}</tbody></table>
     <div class="sign"><span>Technician Name: <b>${e(tech)}</b></span><span>QC Engineer: <b>${e(QC_ENGINEER)}</b></span></div>
@@ -269,7 +297,7 @@ function reportHTML(r){
 let oldTitle='';
 function showReport(id){const r=db.recs.find(x=>x.id===id);if(!r)return;
   oldTitle=oldTitle||document.title;document.title=[r.site,r.code].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g,'-');
-  $('#report').innerHTML=`<div class="rbar"><button data-a="reportclose">${L('Back','رجوع')}</button><button class="main" data-a="print">${L('Save as PDF / Print','حفظ PDF / طباعة')}</button></div><p class="mut rhelp">${L('In the print window choose Save as PDF. Paper: A4, landscape.','في نافذة الطباعة اختار حفظ كـ PDF. الورق A4 بالعرض.')}</p><div class="rscroll">${reportHTML(r)}</div>`;
+  $('#report').innerHTML=`<div class="rbar"><button data-a="reportclose">${L('Back','رجوع')}</button><button class="main" data-a="print">${L('Save as PDF / Print','حفظ PDF / طباعة')}</button></div><p class="mut rhelp">${L('In the print window choose Save as PDF, Paper A4, Landscape, and tick Background graphics so the colours print.','في نافذة الطباعة اختار حفظ كـ PDF، الورق A4 بالعرض، وفعّل خيار Background graphics (رسومات الخلفية) عشان الألوان تظهر.')}</p><div class="rscroll">${reportHTML(r)}</div>`;
   $('main').hidden=true;$('#report').hidden=false;scrollTo(0,0)}
 function closeReport(){if(oldTitle){document.title=oldTitle;oldTitle=''}$('#report').hidden=true;$('#report').innerHTML='';$('main').hidden=false}
 
@@ -300,17 +328,149 @@ function dailyHTML(day){
     return `<div class="blk"><table class="grid" style="margin-top:4mm"><colgroup><col style="width:4%"><col style="width:22%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:6%"><col style="width:7%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:9%"></colgroup>
      <tr class="tn"><td colspan="12"><b>${e(n)}</b> · ${s.sites} site${s.sites===1?'':'s'} · ${s.cyl} cylinders · ${dur(s.mins)} h on site · ${s.sar} SAR</td></tr>
      <thead><tr><th>No</th><th>Site / Code</th><th>Class</th><th>Cement Kg/m³</th><th>Qty m³</th><th>Trucks</th><th>Cylinders</th><th>Left plant</th><th>Arrived</th><th>Finished</th><th>On site (h)</th><th>Collected after (h)</th></tr></thead>
-     <tbody>${x.map((y,i)=>{const r=y.r;return `<tr><td>${i+1}</td><td class="l"><b>${e([r.site,r.code].filter(Boolean).join(' / '))}</b>${y.with.length?`<br><span class="sub">with ${e(y.with.join(', '))}</span>`:''}</td><td>${e(r.cls)}</td><td>${e(r.mix)}</td><td>${Math.round(y.share)}${y.with.length?'<span class="sub"> of '+e(r.qty)+'</span>':''}</td><td>${r.trucks.length}</td><td>${total(r)}</td><td>${hmW(y.dep)}</td><td>${hmW(y.a)}</td><td>${y.fin?hmW(y.z):(y.z!=null?hmW(y.z)+'*':'')}</td><td>${dur(y.mins)}</td><td>${r.picked?hrs(r.made,r.picked):'waiting'}</td></tr>`}).join('')}</tbody></table></div>`}).join('');
+     <tbody>${x.map((y,i)=>{const r=y.r;return `<tr><td>${i+1}</td><td class="l"><b>${e([r.site,r.code].filter(Boolean).join(' / '))}</b>${y.with.length?`<br><span class="sub">with ${e(y.with.join(', '))}</span>`:''}${(()=>{const n=r.trucks.filter(t=>slumpBad(r.mix,t)||tempBad(t)).length;return n?`<br><span class="sub" style="color:#b00000">${n} truck${n>1?'s':''} out of limits</span>`:''})()}</td><td>${e(r.cls)}</td><td>${e(r.mix)}</td><td>${Math.round(y.share)}${y.with.length?'<span class="sub"> of '+e(r.qty)+'</span>':''}</td><td>${r.trucks.length}</td><td>${total(r)}</td><td>${hmW(y.dep)}</td><td>${hmW(y.a)}</td><td>${y.fin?hmW(y.z):(y.z!=null?hmW(y.z)+'*':'')}</td><td>${dur(y.mins)}</td><td>${r.picked?hrs(r.made,r.picked):'waiting'}</td></tr>`}).join('')}</tbody></table></div>`}).join('');
   const none=names.length?'':`<p style="padding:10mm;text-align:center;font-size:13px">No sites recorded on this work day.</p>`;
   return `<section class="paper">${head}${sumT}${none}${blocks}<p class="sub" style="margin-top:3mm">* Site not finished yet: finish time is the last truck time entered. On site = first truck arrival to finish. A shared site shows each technician's share of the quantity. Printed by ${e(me?.name||'')}.</p></section>`}
 function showDaily(day){oldTitle=oldTitle||document.title;document.title='Daily report '+day;
-  $('#report').innerHTML=`<div class="rbar"><button data-a="reportclose">${L('Back','رجوع')}</button><button class="main" data-a="print">${L('Save as PDF / Print','حفظ PDF / طباعة')}</button></div><p class="mut rhelp">${L('In the print window choose Save as PDF. Paper: A4, landscape.','في نافذة الطباعة اختار حفظ كـ PDF. الورق A4 بالعرض.')}</p><div class="rscroll">${dailyHTML(day)}</div>`;
+  $('#report').innerHTML=`<div class="rbar"><button data-a="reportclose">${L('Back','رجوع')}</button><button class="main" data-a="print">${L('Save as PDF / Print','حفظ PDF / طباعة')}</button></div><p class="mut rhelp">${L('In the print window choose Save as PDF, Paper A4, Landscape, and tick Background graphics so the colours print.','في نافذة الطباعة اختار حفظ كـ PDF، الورق A4 بالعرض، وفعّل خيار Background graphics (رسومات الخلفية) عشان الألوان تظهر.')}</p><div class="rscroll">${dailyHTML(day)}</div>`;
   $('main').hidden=true;$('#report').hidden=false;scrollTo(0,0)}
 function dailyView(){
   const day=dayPick||dayOf(now()),rows=dayRows(day),pay=earnings(db.recs,day),names=Object.keys(rows).sort();
   const line=n=>{const x=rows[n],cyl=x.reduce((s,y)=>s+total(y.r),0),m=x.reduce((s,y)=>s+(y.mins||0),0);return `<div class="truck"><div class="row"><bdi><b>${esc(n)}</b></bdi><b>${sar(pay[n]?.days[day]?.sar||0)}</b></div><p class="mut">${x.length} ${L('sites','موقع')} · ${cyl} ${L('cylinders','سلندر')} · ${dur(m)} ${L('h on site','ساعة في المواقع')}</p><p class="mut">${x.map(y=>`<bdi>${esc(y.r.site)}</bdi> (${esc(y.r.cls||'')}, ${total(y.r)})`).join('<br>')}</p></div>`};
   return `<div class="card"><p class="mut">${L('Work day (5 PM to 5 PM)','يوم الشغل (5 م لـ 5 م)')}</p><p class="big"><bdi>${day}</bdi></p><div class="two"><button data-a="dnav" data-s="-1">${L('Previous day','اليوم اللي قبله')}</button><button data-a="dnav" data-s="1">${L('Next day','اليوم اللي بعده')}</button></div><button data-a="dnav" data-s="0">${L('Today','النهاردة')}</button><button class="main" data-a="dopen">${L('Open daily report (PDF)','افتح التقرير اليومي (PDF)')}</button></div>`+
    (names.length?names.map(line).join(''):`<div class="card">${L('No sites on this day.','مفيش مواقع في اليوم ده.')}</div>`)}
+
+/* ---------- cylinder break schedule (7 and 28 days) ---------- */
+const cal=t=>new Date(t+3*H).toISOString().slice(0,10);
+const addDays=(d,n)=>new Date(new Date(d+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
+const clsNum=c=>{const m=/(\d+)/.exec(c||'');return m?+m[1]:0};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+function breakItems(){const out=[];for(const r of db.recs)for(const t of r.trucks){if(!(+t.cyl>0)||!t.tid)continue;const d0=cal(r.made);for(const age of [7,28])out.push({r,t,age,due:addDays(d0,age),res:t.res&&t.res[age]})}return out}
+function breakEval(r,age,res){const fc=clsNum(r.cls),a=mean(res.v);if(!fc)return{a,cls:'',txt:''};const pct=a/fc*100;
+  if(age===28)return{a,pct,cls:a>=fc?'ok':'bad',txt:a>=fc?L('Pass','ناجح'):L('Below class','أقل من الكلاس')};
+  return{a,pct,cls:pct>=65?'ok':'bad',txt:Math.round(pct)+'% '+L('of class','من الكلاس')}}
+const dueCount=()=>{const t=cal(now());return breakItems().filter(x=>!x.res&&x.due<=t).length};
+function breaksView(){
+  const today=cal(now()),all=breakItems(),dueNow=all.filter(x=>!x.res&&x.due<=today).sort((a,b)=>a.due.localeCompare(b.due)),
+    soon=all.filter(x=>!x.res&&x.due>today&&x.due<=addDays(today,7)).sort((a,b)=>a.due.localeCompare(b.due)),
+    done=all.filter(x=>x.res).sort((a,b)=>b.res.at-a.res.at).slice(0,40);
+  const row=(x,showInput)=>{const r=x.r,t=x.t,late=x.due<today?Math.round((new Date(today)-new Date(x.due))/864e5):0,ev=x.res?breakEval(r,x.age,x.res):null;
+    return `<div class="truck"><div class="row"><div><b><bdi>${esc([r.site,r.code].filter(Boolean).join(' / '))}</bdi></b><p class="mut">${L('Truck','عربية')} <bdi>${esc(t.no||'-')}</bdi> · ${esc(t.ref||'')} · ${esc(r.cls||'')} · ${x.age} ${L('days','يوم')} · <bdi>${x.due}</bdi>${late?` · <span class="bad">${L('late','متأخر')} ${late} ${L('d','يوم')}</span>`:''}</p></div>${ev?`<span class="tag ${ev.cls}">${mean(x.res.v).toFixed(1)} MPa${ev.txt?' · '+esc(ev.txt):''}</span>`:''}</div>
+     <div class="rsmall"><label>${L('Strength (MPa), separate several with space','المقاومة (MPa)، افصل بينهم بمسافة لو أكتر من واحد')}<input id="bv-${esc(r.id)}-${esc(t.tid)}-${x.age}" inputmode="decimal" value="${x.res?esc(x.res.v.join(' ')):''}"></label><button class="main" data-a="bresult" data-id="${esc(r.id)}" data-tid="${esc(t.tid)}" data-age="${x.age}">${L('Save','حفظ')}</button></div></div>`};
+  const sec=(h,list,more)=>`<div class="card"><h2>${h} <span class="mut">(${list.length})</span></h2>${list.length?list.slice(0,60).map(x=>row(x)).join('')+(list.length>60?`<p class="mut">${L('Showing the first 60.','بيعرض أول 60.')}</p>`:''):`<p class="mut">${more}</p>`}</div>`;
+  const sday=shDay||cal(now()),sheetCard=`<div class="card"><h2>${L('Cylinder sampling sheet (A4)','ورقة عينات السلندرات (A4)')}</h2><p class="big"><bdi>${dmy(sday)}</bdi></p><div class="two"><button data-a="snav" data-s="-1">${L('Previous day','اليوم اللي قبله')}</button><button data-a="snav" data-s="1">${L('Next day','اليوم اللي بعده')}</button></div><button data-a="snav" data-s="0">${L('Today','النهاردة')}</button><button class="main" data-a="sopen">${L('Open the sheet (PDF)','افتح الورقة (PDF)')}</button></div>`;
+  return sheetCard+`<p class="mut">${L('Class number = required strength (C40 = 40 MPa). 28 days passes when the average is at or above the class. 7 days is a warning below 65% of the class.','رقم الكلاس = المقاومة المطلوبة (C40 = 40). الـ 28 يوم ناجح لما المتوسط يساوي الكلاس أو أكتر. الـ 7 أيام تحذير لو أقل من 65% من الكلاس.')}</p>`+
+   sec(L('Due now','مطلوب كسرها دلوقتي'),dueNow,L('Nothing due.','مفيش حاجة مستحقة.'))+sec(L('Next 7 days','الـ 7 أيام الجاية'),soon,L('Nothing coming.','مفيش حاجة جاية.'))+sec(L('Latest results','آخر النتايج'),done,L('No results yet.','مفيش نتايج لسه.')).replace('<div class="card">','<div class="card">')}
+
+/* ---------- monthly Excel export ---------- */
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const q=document.createElement('script');q.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';q.onload=ok;q.onerror=no;document.head.appendChild(q)})}
+async function exportMonth(btn){
+  say(L('Preparing the Excel file…','بجهّز ملف الإكسل…'));
+  try{await loadXLSX()}catch(e){return say(L('Could not load the Excel library. Check the internet and try again.','مقدرتش أحمّل مكتبة الإكسل. اتأكد من النت وجرب تاني.'),true)}
+  const recs=db.recs.filter(r=>dayOf(r.made).startsWith(month)).sort((a,b)=>a.made-b.made),link=u=>/^https:/.test(u||'')?u:'';
+  const trucks=[],sites=[],brk=[];
+  for(const r of recs){const who=[r.by,...(r.co||[])].join(' + '),m=r.meta||{},day=dayOf(r.made),lim=slumpLim(r.mix);
+    const arrs=r.trucks.map(t=>mmW(t.arr)).filter(x=>x!=null),ends=r.trucks.flatMap(t=>[t.fin,t.st,t.arr]).map(mmW).filter(x=>x!=null);if(m.finished)ends.push(mmT(m.finished));
+    const a=arrs.length?Math.min(...arrs):null,z=ends.length?Math.max(...ends):null;
+    sites.push({'Work day':day,'Site':r.site,'Code':r.code,'Technicians':who,'Class':r.cls,'Cement kg/m3':r.mix,'Site qty m3':r.qty,'Trucks':r.trucks.length,'Cylinders':total(r),'Left plant':m.depart?hhmm(m.depart):'','Arrived':hmW(a),'Finished':hmW(z),'Hours on site':a!=null&&z!=null?+((z-a)/60).toFixed(2):'','Cylinders collected after (h)':r.picked?+hrs(r.made,r.picked):'','Out of limits trucks':r.trucks.filter(t=>slumpBad(r.mix,t)||tempBad(t)).length,'Address':m.locText||''});
+    for(const t of r.trucks){const r7=t.res&&t.res[7],r28=t.res&&t.res[28],e7=r7&&breakEval(r,7,r7),e28=r28&&breakEval(r,28,r28);
+      trucks.push({'Work day':day,'Site':r.site,'Code':r.code,'Technicians':who,'Class':r.cls,'Cement kg/m3':r.mix,'Truck no':t.no,'Qty m3':+t.qty||'','Plant no':t.plant,'Batch time':t.batch,'Arrival':t.arr,'Start':t.st,'Finish':t.fin,'Slump in (plant)':+t.sin||'','Slump loss mm':t.sin&&t.slump!==''?+t.sin-+t.slump:'','Plant out':t.out,'Loaded by':t.opr,'Slump mm':+t.slump||'','Slump status':t.slump===''||!lim?'':slumpBad(r.mix,t)?'OUT OF LIMITS':'OK','Temp C':+t.temp||'','Temp status':t.temp===''?'':tempBad(t)?'REJECTED (over 35)':'OK','Checked':t.checked?'Yes':'No','Cylinders':+t.cyl||0,'Cylinder ref':t.ref,'Remarks':t.rem,'Slump photo':link(t.photo),'Cylinders photo':link(t.cph),'7d MPa avg':r7?+e7.a.toFixed(1):'','7d % of class':e7&&e7.pct?Math.round(e7.pct):'','28d MPa avg':r28?+e28.a.toFixed(1):'','28d result':e28?e28.txt:''});
+      if(+t.cyl>0)for(const age of [7,28]){const res=t.res&&t.res[age];brk.push({'Site':r.site,'Code':r.code,'Class':r.cls,'Truck no':t.no,'Cylinder ref':t.ref,'Age days':age,'Due date':addDays(cal(r.made),age),'Values MPa':res?res.v.join(' '):'','Average MPa':res?+mean(res.v).toFixed(1):'','Result':res?breakEval(r,age,res).txt:'Not entered yet'})}}}
+  if(LIVE&&monthLoads.mo!==month){try{const d=await call({action:'loads',token:me.token,month});if(d.loads)monthLoads={mo:month,rows:d.loads,shifts:d.shifts||[]}}catch(e){}}
+  const mrows=(()=>{const m=new Map();(monthLoads.mo===month?monthLoads.rows:[]).forEach(x=>m.set(x.id,x));db.loads.forEach(x=>{if(x.day.startsWith(month))m.set(x.id,x)});return [...m.values()].sort((a,b)=>a.inT-b.inT)})();
+  const loadRows=mrows.map(x=>({'Plant day':x.day,'Plant':x.plant,'Operator':x.op,'Shift':shKind(x.op,x.day,x.inT),'Site code':x.site,'Truck no':x.truck,'Pump':x.pump,'Location':x.loc,'Qty m3':x.qty,'In':hhmm(x.inT),'Out':x.outT?hhmm(x.outT):'','Class':x.cls,'Cement':x.cem,'Cement type':x.ctype,'SP %':x.sp,'RP %':x.rp,'Water':x.water,'Slump in':x.slumpIn,'Remark':x.remark,'Shift confirmed':x.confirmed?'Yes':'No'}));
+  const opMap={};mrows.forEach(x=>{const o=opMap[x.op]=opMap[x.op]||{'Operator':x.op,'Plant':x.plant,'Trucks':0,'Total m3':0,days:new Set(),conf:new Set()};o.Trucks++;o['Total m3']+=x.qty;o.days.add(x.day);if(x.confirmed)o.conf.add(x.day)});
+  const opRows=Object.values(opMap).map(o=>({'Operator':o.Operator,'Plant':o.Plant,'Trucks':o.Trucks,'Total m3':o['Total m3'],'Days':o.days.size,'Confirmed days':o.conf.size}));
+  const pay=earnings(db.recs,month),payRows=[];
+  db.techs.filter(t=>t.role==='tech').forEach(t=>{const x=pay[t.name];if(!x)return;Object.entries(x.days).sort().forEach(([day,d])=>payRows.push({'Technician':t.name,'Work day':day,'Sites':d.list.map(s=>s.site+(s.with?' (shared)':'')+(s.units===2?' (counts 2)':'')).join(' | '),'Sites counted':d.units,'Pay SAR':d.sar}));payRows.push({'Technician':t.name+' TOTAL','Work day':'','Sites':'','Sites counted':x.units,'Pay SAR':x.sar})});
+  const wb=XLSX.utils.book_new(),add=(rows,name)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{'':'No data'}]),name);
+  add(payRows,'Payments');add(sites,'Sites');add(trucks,'Trucks');add(brk,'Breaks');add(opRows,'Operators');add(loadRows,'Loads');
+  XLSX.writeFile(wb,`Samples report ${month}.xlsx`);say(L('Excel file downloaded.','ملف الإكسل اتنزّل.'))}
+
+/* ---------- plant operators ---------- */
+const olBlank=k=>({id:'',ref:0,inS:'',outS:'',site:k?k.site:'',truck:'',pump:k?k.pump:'',loc:k?k.loc:'',qty:'',cls:k?k.cls:'',cem:k?k.cem:'',ctype:k?k.ctype:'OPC',sp:k?k.sp:'',rp:k?k.rp:'',water:k?k.water:'',slumpIn:k?k.slumpIn:'',remark:''});
+let ol=load('ol',null)||olBlank(null),pdPick='',shDay='',monthLoads={mo:'',rows:[],shifts:[]},loadingMonth='';
+const OF=[['site','Site code','كود الموقع','text'],['truck','Truck no.','رقم العربية','text'],['pump','Pump','المضخة','text'],['loc','Location','المنطقة','text'],['qty','Truck quantity (m³)','كمية العربية (م³)','number'],['cls','Class','الكلاس','number'],['cem','Cement quantity','كمية الأسمنت','number'],['ctype','Cement type','نوع الأسمنت','sel'],['sp','SP %','SP %','text'],['rp','RP %','RP %','text'],['water','Water','المياه','number'],['slumpIn','Slump in','السلمب في المحطة','number'],['remark','Remark','ملاحظة','text']];
+function olAutofill(){const code=ol.site.trim();if(!code)return;const prev=db.loads.filter(x=>String(x.site)===code).sort((a,b)=>b.inT-a.inT)[0];if(!prev)return;
+  ['pump','loc','cls','cem','ctype','sp','rp','water','slumpIn'].forEach(k=>{if(!ol[k]||(k==='ctype'&&ol.ctype==='OPC'&&prev.ctype&&!ol.id)){ol[k]=prev[k]||ol[k];const el=document.getElementById('ol-'+k);if(el)el.value=ol[k]}});store('ol',ol);say(L('Filled from the last truck of this site.','اتملى من آخر عربية لنفس الموقع.'))}
+const olRand=()=>'l'+now()+Math.random().toString(36).slice(2,6);
+function olLoad(fin){const ref=ol.ref||now(),inT=tms(ol.inS,ref);let outT=0;if(fin){outT=tms(ol.outS,inT);if(outT<inT)outT+=24*H}
+  return{id:ol.id,site:String(ol.site).trim(),truck:String(ol.truck).trim(),pump:ol.pump,loc:ol.loc,qty:+ol.qty||0,inT,outT,cls:ol.cls,cem:ol.cem,ctype:ol.ctype,sp:ol.sp,rp:ol.rp,water:ol.water,slumpIn:ol.slumpIn,remark:ol.remark}}
+function olStart(){if(!openShift(me.name))return;if(!String(ol.site).trim()||!String(ol.truck).trim())return say(L('Enter the site code and truck number first.','اكتب كود الموقع ورقم العربية الأول.'));
+  ol.id=olRand();ol.ref=now();ol.inS=hhmm(ol.ref);ol.outS='';act({type:'load',load:olLoad(false)});store('ol',ol);render();say(L(`Loading started at ${ol.inS}.`,`التحميل بدأ ${ol.inS}.`))}
+function olFinish(){if(!ol.id)return;if(!(+ol.qty>0))return say(L('Enter the truck quantity first.','اكتب كمية العربية الأول.'));
+  const edit=!!ol.outS;if(!ol.outS)ol.outS=hhmm(now());const t=ol.truck;
+  act({type:'load',load:olLoad(true)});ol=olBlank(ol);store('ol',ol);render();say(edit?L('Changes saved.','التعديل اتحفظ.'):L(`Truck ${t} finished and saved.`,`عربية ${t} خلصت واتسجلت.`))}
+function shiftGate(){const last=(db.shifts||[]).filter(s=>s.op===me.name).sort((a,b)=>b.start-a.start)[0],recent=last&&last.end&&!last.auto&&now()-last.end<6*H,other=(db.shifts||[]).find(s=>s.plant===me.plant&&!s.end&&s.op!==me.name);
+  return `<div class="card"><p class="big">${L('Plant','محطة')} <bdi>${esc(me.plant||'')}</bdi> · ${esc(me.name)}</p><p>${L('No shift is open for you.','مفيش وردية مفتوحة ليك.')}</p>
+  ${recent?`<p class="ok">${L(`Your last shift was closed at ${hhmm(last.end)} with ${last.total} m³.`,`وردتك الأخيرة اتقفلت ${hhmm(last.end)} بإجمالي ${last.total} م³.`)}</p><p class="mut">${L('A new shift cannot start within 6 hours of closing one. If you closed it by mistake, ask the manager to reopen it.','مينفعش تبدأ وردية جديدة خلال 6 ساعات من قفل وردية. لو قفلتها بالغلط اطلب من المدير يفتحها.')}</p>`
+  :`${other?`<p class="bad">${L(`${other.op} has not closed his shift yet. It will be closed automatically when you start.`,`${other.op} لسه ما قفلش ورديته. هتتقفل أوتوماتيك لما تبدأ.`)}</p>`:''}<p class="mut">${L('Press Start shift when you take over from the previous operator.','دوس "ابدأ الوردية" لما تستلم من المشغل اللي قبلك.')}</p><button class="main" data-a="shiftstart">${L('Start shift','ابدأ الوردية')}</button>`}</div>`}
+function oloadView(){const sh=openShift(me.name);if(!sh)return shiftGate();
+  const day=sh.day,mine=db.loads.filter(x=>x.op===me.name&&x.day===day).sort((a,b)=>a.inT-b.inT),tot=mine.reduce((s,x)=>s+x.qty,0),going=!!(ol.id&&ol.inS&&!ol.outS),editing=!!(ol.id&&ol.outS);
+  const inp=([k,en,ar,ty])=>ty==='sel'?`<label>${L(en,ar)}<select id="ol-${k}" data-ol="${k}"><option${ol[k]==='OPC'?' selected':''}>OPC</option><option${ol[k]==='SRC'?' selected':''}>SRC</option></select></label>`:`<label>${L(en,ar)}<input id="ol-${k}" data-ol="${k}" ${ty==='number'?'inputmode="decimal"':''} value="${esc(ol[k])}" autocomplete="off"></label>`;
+  const btns=going?`<p class="ok">${L(`Truck ${esc(ol.truck)} has been loading since ${ol.inS}.`,`عربية ${esc(ol.truck)} بتتحمّل من ${ol.inS}.`)}</p><button class="main" data-a="olfinish">${L('Finish loading','انتهى التحميل')}</button>`
+   :editing?`<div class="two"><button class="main" data-a="olfinish">${L('Save changes','حفظ التعديل')}</button><button data-a="olnew">${L('Cancel','إلغاء')}</button></div>`
+   :`<div class="two"><button class="main" data-a="olstart">${L('Start loading','ابدأ التحميل')}</button><button data-a="olnew">${L('Clear','مسح')}</button></div>`;
+  const form=`<div class="card"><h2>${ol.id?L('Truck','عربية')+' '+esc(ol.truck):L('New truck','عربية جديدة')}</h2><div class="ogrid">${OF.map(inp).join('')}
+   <label>${L('In time','وقت الدخول')}<input id="ol-inS" data-ol="inS" type="time" value="${esc(ol.inS)}"></label><label>${L('Out time','وقت الخروج')}<input id="ol-outS" data-ol="outS" type="time" value="${esc(ol.outS)}"></label></div>
+   <p class="mut">${L('Press Start loading when the truck begins loading and Finish loading when it leaves. The time is saved at that moment. You can correct it here.','دوس "ابدأ التحميل" لما العربية تبدأ تتحمّل و"انتهى التحميل" لما تخرج. الوقت بيتسجل لحظة الضغط وتقدر تصححه هنا.')}</p>${btns}</div>`;
+  return `<div class="card"><p class="big">${L('Plant','محطة')} <bdi>${esc(me.plant||'')}</bdi> · <bdi>${dmy(day)}</bdi> · ${sh.kind==='Day'?L('Day shift','وردية نهار'):L('Night shift','وردية ليل')}</p><p class="mut">${esc(me.name)} · ${L('started','بدأت')} ${hhmm(sh.start)} · ${L('Total','الإجمالي')} <b>${tot}</b> m³ · ${mine.length} ${L('trucks','عربية')}</p></div>`+form+
+   `<div class="card"><h2>${L('This shift','الوردية دي')}</h2><div style="overflow-x:auto"><table class="otab"><tr><th>#</th><th>${L('Site','الموقع')}</th><th>${L('Truck','عربية')}</th><th>${L('Pump','مضخة')}</th><th>${L('Location','المنطقة')}</th><th>m³</th><th>${L('In','دخول')}</th><th>${L('Out','خروج')}</th><th>${L('Class','كلاس')}</th><th>${L('Cement','أسمنت')}</th><th>SP</th><th>RP</th><th>${L('Water','مياه')}</th><th>${L('Slump','سلمب')}</th><th></th></tr>
+   ${mine.map((x,i)=>`<tr><td>${i+1}</td><td><bdi>${esc(x.site)}</bdi></td><td><bdi>${esc(x.truck)}</bdi></td><td>${esc(x.pump)}</td><td>${esc(x.loc)}</td><td>${x.qty}</td><td>${hhmm(x.inT)}</td><td>${x.outT?hhmm(x.outT):`<b class="bad">${L('loading','بيتحمّل')}</b>`}</td><td>${esc(x.cls)}</td><td>${esc(x.cem)} ${esc(x.ctype)}</td><td>${esc(x.sp)}</td><td>${esc(x.rp)}</td><td>${esc(x.water)}</td><td>${esc(x.slumpIn)}</td><td>${x.confirmed?'':`<button data-a="oledit" data-id="${esc(x.id)}">${x.outT?L('Edit','تعديل'):L('Open','فتح')}</button> <button data-a="oldel" data-id="${esc(x.id)}">×</button>`}</td></tr>`).join('')||`<tr><td colspan="15" class="mut">${L('No trucks yet.','مفيش عربيات لسه.')}</td></tr>`}</table></div></div>`}
+function oshiftView(){const mine=(db.shifts||[]).filter(s=>s.op===me.name).sort((a,b)=>b.start-a.start).slice(0,4),legacy=[...new Set(db.loads.filter(x=>x.op===me.name).map(x=>x.day))].filter(d=>!mine.some(s=>s.day===d)).sort().reverse().slice(0,2);
+  const card=s=>{const rows=db.loads.filter(x=>x.op===me.name&&x.day===s.day).sort((a,b)=>a.inT-b.inT),tot=rows.reduce((a,x)=>a+x.qty,0),going=rows.some(x=>!x.outT);
+   return `<div class="card"><p class="big"><bdi>${dmy(s.day)}</bdi> · ${s.kind==='Day'?L('Day shift','وردية نهار'):L('Night shift','وردية ليل')}</p><p class="mut">${L('Started','بدأت')} ${hhmm(s.start)}${s.end?` · ${L('closed','اتقفلت')} ${hhmm(s.end)}${s.auto?L(' (automatically)',' (أوتوماتيك)'):''}`:''}</p><p>${rows.length} ${L('trucks','عربية')} · <b>${tot}</b> m³ · ${L('Plant','محطة')} <bdi>${esc(s.plant)}</bdi></p>
+   ${s.end?`<p class="ok">${L('Confirmed','متأكدة')}</p>`:going?`<p class="bad">${L('A truck is still loading. Press Finish loading first.','فيه عربية لسه بتتحمّل. دوس انتهى التحميل الأول.')}</p>`:`<button class="main" data-a="oconfirm" data-s="${s.day}">${L(`Close my shift and confirm: ${tot} m³`,`أنهي ورديتي وأكّد الإجمالي: ${tot} م³`)}</button><p class="mut">${L('After you confirm, this shift is closed and cannot be changed.','بعد التأكيد الوردية بتتقفل ومبتتعدلش.')}</p>`}
+   <button data-a="oprint" data-s="${s.day}">${L('Print the plant report','اطبع تقرير المحطة')}</button></div>`};
+  const lg=d=>{const rows=db.loads.filter(x=>x.op===me.name&&x.day===d),tot=rows.reduce((a,x)=>a+x.qty,0);return `<div class="card"><p class="big"><bdi>${dmy(d)}</bdi></p><p>${rows.length} ${L('trucks','عربية')} · <b>${tot}</b> m³</p><button data-a="oprint" data-s="${d}">${L('Print the plant report','اطبع تقرير المحطة')}</button></div>`};
+  return mine.length||legacy.length?mine.map(card).join('')+legacy.map(lg).join(''):`<div class="card">${L('No shifts yet.','مفيش ورديات لسه.')}</div>`}
+/* alert to the loading operator: loud screen + beep until he presses Seen */
+let beepT=null,actx=null;
+function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.3;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.4);if(navigator.vibrate)navigator.vibrate(300)}catch(e){}}
+function alertBox(){let box=document.getElementById('alertbox');const list=operator()&&me?db.alerts.filter(a=>a.op===me.name&&!a.seen):[];
+  if(!list.length){if(box)box.remove();clearInterval(beepT);beepT=null;return}
+  if(!box){box=document.createElement('div');box.id='alertbox';document.body.appendChild(box)}
+  const K={dry:L('TOO DRY','ناشفة'),wet:L('TOO WET','طرية'),other:L('NOTE','ملاحظة')};
+  box.innerHTML=`<h2>${L('Message from the site technician','رسالة من فني الموقع')}</h2>`+list.map(a=>`<div class="al"><div><b>${K[a.kind]||''} · ${L('Truck','عربية')} ${esc(a.truck)}</b><div>${L('Site','موقع')} ${esc(a.site)} · ${esc(a.by)} · ${hhmm(a.at)}</div>${a.note?`<div>${esc(a.note)}</div>`:''}</div><button class="main" data-a="aseen" data-id="${esc(a.id)}">${L('Seen','شفت')}</button></div>`).join('');
+  if(!beepT){beep();beepT=setInterval(beep,1500)}}
+function healthBar(){const h=boss()&&db.health;if(!h||(h.cellPct<60&&h.drivePct<80))return '';return `<div class="warnbar">${L(`Storage is getting full: the sheet is ${h.cellPct}% of its limit and Drive is ${h.drivePct}%. Nothing has been deleted. Go to Plants and download the older months as Excel.`,`المساحة بتقرب تمتلي: الشيت ${h.cellPct}% من حده والدرايف ${h.drivePct}%. مفيش حاجة اتمسحت. ادخل على المحطات ونزّل الشهور القديمة إكسل.`)}</div>`}
+/* manager: plants tab */
+async function fetchLoads(mo){if(!LIVE||loadingMonth===mo)return;loadingMonth=mo;try{const d=await call({action:'loads',token:me.token,month:mo});if(d.loads)monthLoads={mo,rows:d.loads,shifts:d.shifts||[]}}catch(e){}finally{loadingMonth='';if(tab==='plants'&&!busy())render()}}
+function plantRows(){const mo=(pdPick||curPlantDay()).slice(0,7),m=new Map();(monthLoads.mo===mo?monthLoads.rows:[]).forEach(x=>m.set(x.id,x));db.loads.forEach(x=>{if(x.day.startsWith(mo))m.set(x.id,x)});return [...m.values()]}
+function plantsView(){const day=pdPick||curPlantDay(),mo=day.slice(0,7);if(LIVE&&monthLoads.mo!==mo)fetchLoads(mo);
+  const rows=plantRows(),dayRows=rows.filter(x=>x.day===day),grp={};shAll().filter(s=>s.day===day).sort((a,b)=>a.start-b.start).forEach(s=>{(grp[s.op+'|'+s.plant]=grp[s.op+'|'+s.plant]||{rows:[],sh:null}).sh=s});dayRows.forEach(x=>{const k=x.op+'|'+x.plant;(grp[k]=grp[k]||{rows:[],sh:null}).rows.push(x)});
+  const ops={};rows.forEach(x=>{const o=ops[x.op]=ops[x.op]||{plant:x.plant,m3:0,n:0,days:new Set(),conf:new Set()};o.m3+=x.qty;o.n++;o.days.add(x.day);if(x.confirmed)o.conf.add(x.day)});
+  const al=db.alerts.slice().sort((a,b)=>b.at-a.at).slice(0,30);
+  return `<div class="card"><p class="mut">${L('Plant day (8 PM to 8 PM)','يوم المحطة (8 م لـ 8 م)')}</p><p class="big"><bdi>${dmy(day)}</bdi></p><div class="two"><button data-a="pnav" data-s="-1">${L('Previous day','اليوم اللي قبله')}</button><button data-a="pnav" data-s="1">${L('Next day','اليوم اللي بعده')}</button></div><div class="two"><button data-a="pmonth" data-s="-1">${L('Previous month','الشهر اللي قبله')}</button><button data-a="pmonth" data-s="1">${L('Next month','الشهر اللي بعده')}</button></div><button data-a="pnav" data-s="0">${L('Today','النهاردة')}</button></div>`+
+   `<div class="card"><h2>${L('Shifts of this day','ورديات اليوم')}</h2>${Object.entries(grp).map(([k,g])=>{const [op,pl]=k.split('|'),v=g.rows,sh=g.sh,tot=v.reduce((s,x)=>s+x.qty,0),conf=sh?!!sh.end:(v.length>0&&v.every(x=>x.confirmed)),kind=sh?sh.kind:shiftOf(Math.min(...v.map(x=>x.inT)));return `<div class="truck"><div class="row"><div><b><bdi>${esc(op)}</bdi></b> · ${L('Plant','محطة')} ${esc(pl)} · ${kind==='Day'?L('Day','نهار'):L('Night','ليل')}${sh?` · ${hhmm(sh.start)}${sh.end?' → '+hhmm(sh.end):''}`:''}<p class="mut">${v.length} ${L('trucks','عربية')} · ${tot} m³ · ${conf?`<span class="ok">${L('confirmed','متأكدة')}${sh&&sh.auto?L(' (closed automatically)',' (اتقفلت أوتوماتيك)'):''}</span>`:sh?`<span class="warn">${L('running','شغالة')}</span>`:`<span class="bad">${L('not confirmed','لسه ما اتأكدتش')}</span>`}</p></div><b>${tot} m³</b></div><div class="two"><button data-a="pprint" data-day="${day}" data-op="${esc(op)}" data-plant="${esc(pl)}">${L('Print report','اطبع التقرير')}</button>${conf?`<button data-a="preopen" data-day="${day}" data-op="${esc(op)}">${L('Reopen shift','افتح الوردية')}</button>`:'<span></span>'}</div></div>`}).join('')||`<p class="mut">${L('No loads on this day.','مفيش تحميلات في اليوم ده.')}</p>`}</div>`+
+   `<div class="card"><h2>${L('Month totals','إجمالي الشهر')} <bdi>${mo}</bdi></h2>${Object.entries(ops).map(([n,o])=>`<div class="row"><div><b><bdi>${esc(n)}</bdi></b> <span class="mut">${L('Plant','محطة')} ${esc(o.plant)} · ${o.n} ${L('trucks','عربية')} · ${o.days.size} ${L('days','يوم')}, ${o.conf.size} ${L('confirmed','متأكد')}</span></div><b>${Math.round(o.m3)} m³</b></div>`).join('')||`<p class="mut">${L('No data for this month.','مفيش بيانات للشهر ده.')}</p>`}</div>`+
+   `<div class="card"><h2>${L('Reports to the plant','بلاغات المحطة')}</h2>${al.map(a=>`<div class="truck"><b>${esc(a.kind)}</b> · ${L('Truck','عربية')} <bdi>${esc(a.truck)}</bdi> · <bdi>${esc(a.site)}</bdi><p class="mut">${esc(a.by)} → ${esc(a.op)} · ${hhmm(a.at)} · ${a.seen?`<span class="ok">${L('seen','اتشاف')} ${hhmm(a.seen)}</span>`:`<span class="bad">${L('NOT SEEN','ما اتشافش')}</span>`}${a.note?' · '+esc(a.note):''}</p></div>`).join('')||`<p class="mut">${L('None.','مفيش.')}</p>`}</div>`+
+   (db.health?`<div class="card"><p class="mut">${L('Storage: sheet','المساحة: الشيت')} ${db.health.cellPct}% · Drive ${db.health.drivePct}%. ${L('Nothing is deleted automatically. A permanent copy is saved on the 1st of every month.','مفيش حاجة بتتمسح أوتوماتيك. وبتتحفظ نسخة دايمة أول كل شهر.')}</p></div>`:'')}
+function showHtmlReport(title,html){oldTitle=oldTitle||document.title;document.title=title;
+  $('#report').innerHTML=`<div class="rbar"><button data-a="reportclose">${L('Back','رجوع')}</button><button class="main" data-a="print">${L('Save as PDF / Print','حفظ PDF / طباعة')}</button></div><p class="mut rhelp">${L('In the print window choose Save as PDF, Paper A4, and tick Background graphics so the colours print.','في نافذة الطباعة اختار حفظ كـ PDF، الورق A4، وفعّل Background graphics عشان الألوان تظهر.')}</p><div class="rscroll">${html}</div>`;
+  $('main').hidden=true;$('#report').hidden=false;scrollTo(0,0)}
+function plantHTML(day,plant,op,rows){const e=esc;rows=rows.slice().sort((a,b)=>a.inT-b.inT);const sh=rows.length?shKind(op,day,rows[0].inT):'Day',tot=rows.reduce((s,x)=>s+x.qty,0),pages=Math.max(1,Math.ceil(rows.length/20));let out='';
+  for(let p=0;p<pages;p++){const part=rows.slice(p*20,p*20+20);
+   out+=`<section class="paper"><table class="hs"><tr><td style="width:20%">Plant No : ( ${e(plant)} )</td><td style="width:35%">Date : ${dmy(day)}</td><td>Operator : ${e(op)} ${sh==='Night'?'Night':'Day'} shift</td></tr></table>
+   <table class="grid pl"><colgroup><col style="width:3%"><col style="width:10%"><col style="width:6%"><col style="width:4%"><col style="width:11%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:5%"><col style="width:6%"><col style="width:6%"><col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:6%"><col style="width:10%"></colgroup>
+   <thead><tr><th rowspan="2">NO</th><th rowspan="2">Site Name</th><th rowspan="2">Truck No.</th><th rowspan="2">Pump</th><th rowspan="2">Location</th><th rowspan="2">Truck Quantity</th><th colspan="2">Loading Time</th><th rowspan="2">Class</th><th rowspan="2">Cement Quantity</th><th rowspan="2">Cement Type</th><th rowspan="2">SP</th><th rowspan="2">RP</th><th rowspan="2">Water</th><th rowspan="2">Slump In</th><th rowspan="2">Remark</th></tr><tr><th>in Time</th><th>out time</th></tr></thead>
+   <tbody>${Array.from({length:20},(_,i)=>{const x=part[i];return x?`<tr><td>${p*20+i+1}</td><td>${e(x.site)}</td><td>${e(x.truck)}</td><td>${e(x.pump)}</td><td>${e(x.loc)}</td><td>${x.qty}</td><td>${hhmm(x.inT)}</td><td>${x.outT?hhmm(x.outT):''}</td><td>${e(x.cls)}</td><td>${e(x.cem)}</td><td>${e(x.ctype)}</td><td>${x.sp?e(x.sp)+'%':''}</td><td>${x.rp?e(x.rp)+'%':''}</td><td>${e(x.water)}</td><td>${e(x.slumpIn)}</td><td>${e(x.remark)}</td></tr>`:`<tr><td>${p*20+i+1}</td>${'<td></td>'.repeat(15)}</tr>`}).join('')}</tbody></table>
+   <p style="font-size:12px;font-weight:700;margin:2mm 0">${p===pages-1?`Total =&gt; ${tot} m³`:''}</p>
+   <table class="rev" style="margin-top:2mm"><tr><td>REV #</td><td>00</td><td>REV DATE</td><td>17-06-2019</td><td>FORM#</td><td>PDR-10-02</td></tr></table></section>`}
+  return out}
+function showPlant(day,plant,op,rows){showHtmlReport('Plant report '+day+' '+plant+' '+op,plantHTML(day,plant,op,rows))}
+/* cylinder sampling sheet (A4 portrait) */
+function sampHTML(day){const e=esc,recs=db.recs.filter(r=>cal(r.made)===day&&r.trucks.some(t=>+t.cyl>0)).sort((a,b)=>a.made-b.made),d7=longD(addDays(day,7)),d28=longD(addDays(day,28));
+  const items=recs.map(r=>{const n=total(r),k7=Math.ceil(n/2),k28=n-k7,m=r.meta||{};return{r,m,n,k7,k28,rows:Math.max(k7,k28,1)}});
+  const pages=[];let cur=[],used=0;items.forEach(it=>{if(used+it.rows>22&&cur.length){pages.push(cur);cur=[];used=0}cur.push(it);used+=it.rows});pages.push(cur);
+  let num=0;
+  return pages.map(part=>`<section class="paper port"><table class="hd"><tr><td class="lg"><img alt="" src="${RLOGO}"></td><td class="co"><b>مصنع العضيب للخرسانة الجاهزة والبلك _ لصاحبه ماجد محمد العضيب</b><br><b>Alodhaib Factory For Ready Mix Concrete,Block_Owner Majid Mo. Alodhaib</b></td></tr></table>
+   <table class="qh"><tr><td style="width:27%">Dec.Ref-No : QC-21-03-01</td><td>Comprssiv Strenth ASTM C39-18 ASTM C31</td><td style="width:22%">Rev.Date :17-06-2019</td><td style="width:14%">Rev. No : 00</td></tr></table>
+   <table class="grid qc"><colgroup><col style="width:4%"><col style="width:19%"><col style="width:8%"><col style="width:6%"><col style="width:8%"><col style="width:7%"><col style="width:9%"><col style="width:5%"><col style="width:5%"><col style="width:11%"><col style="width:5%"><col style="width:13%"></colgroup>
+   <thead><tr><th colspan="2" rowspan="2">Casting Date</th><td colspan="4" rowspan="2">${longD(day)}</td><th colspan="2" rowspan="2">Testing Date</th><th colspan="2">07 Days Age</th><th colspan="2">28 Days Age</th></tr>
+   <tr><td colspan="2">${d7}</td><td colspan="2">${d28}</td></tr>
+   <tr><th>NO.</th><th>Site Name</th><th>Code</th><th>Class</th><th>Cement Content</th><th>Cement Type</th><th>Structure Elements</th><th>Tech</th><th>Cyl. No.</th><th>Mpa cyl</th><th>Cyl. No.</th><th>Mpa cyl</th></tr></thead>
+   <tbody>${part.map(it=>{num++;const {r,m,k7,k28,rows}=it,who=[r.by,...(r.co||[])].join(' + ');return Array.from({length:rows},(_,i)=>`<tr>${i===0?`<td rowspan="${rows}">${num}</td><td rowspan="${rows}">${e(r.site)}${m.locText?' / '+e(m.locText):''}</td><td rowspan="${rows}">${e(r.code)}</td><td rowspan="${rows}">${e(String(r.cls||'').replace(/^\D+/,''))}</td><td rowspan="${rows}">${e(r.mix)}</td><td rowspan="${rows}">${e(m.cemType||'')}</td><td rowspan="${rows}">${e(m.structure||'')}</td><td rowspan="${rows}" class="vt"><span>${e(who)}</span></td>`:''}<td>${i<k7?i+1:''}</td><td></td><td>${i<k28?k7+i+1:''}</td><td></td></tr>`).join('')}).join('')||`<tr><td colspan="12" style="height:20mm">No cylinders sampled on this day.</td></tr>`}</tbody></table></section>`).join('')}
 function pickView(){
   const list=db.recs.filter(r=>!r.demold).sort((a,b)=>a.made-b.made);
   const btn=r=>{const s=!r.picked?['picked',L('I collected the cylinders','استلمت العينات')]:!r.arrived?['arrived',L('Arrived at lab','وصلت المعمل')]:['demold',L('Demoulded','اتفكت')];return `<button class="main" data-a="step" data-s="${s[0]}" data-id="${esc(r.id)}">${s[1]}</button>`};
@@ -321,7 +481,7 @@ function recsView(){
   return `<div class="stats"><div><b>${n(r=>!r.picked)}</b>${L('On site','في الموقع')}</div><div><b class="warn">${n(r=>recState(r)[0]==='warn')}</b>${L('Follow up','متابعة')}</div><div><b class="bad">${n(r=>recState(r)[0]==='bad')}</b>${L('Out of limits','مخالفة')}</div></div>`+
   ([...db.recs].sort((a,b)=>b.made-a.made).slice(0,60).map(r=>`<div class="card">${head(r)}
    <p>${L('Sampled','الصب')}: ${fmt(r.made)} (${esc([r.by,...(r.co||[])].join(' + '))})${r.picked?`<br>${L('Collected','الاستلام')}: ${fmt(r.picked)} · ${L('after','بعد')} ${hrs(r.made,r.picked)} ${L('h','ساعة')} (${esc(r.pickedBy)})`:''}${r.arrived?`<br>${L('At lab','المعمل')}: ${fmt(r.arrived)} · ${L('transport','النقل')} ${hrs(r.picked||r.arrived,r.arrived)} ${L('h','ساعة')}`:''}${r.demold?`<br>${L('Demoulded','الفك')}: ${fmt(r.demold)} · ${L('age','العمر')} ${hrs(r.made,r.demold)} ${L('h','ساعة')}`:''}</p>
-   <p class="mut">${r.trucks.map(t=>`${L('Truck','عربية')} ${esc(t.no||'-')}: ${L('slump','سلمب')} ${esc(t.slump||'-')}، ${esc(t.cyl||0)} ${L('cylinders','سلندر')}، ${t.checked?L('checked','اتشيكت'):L('not checked','ماتشيكتش')}`).join('<br>')}</p>
+   <p class="mut">${r.trucks.map(t=>`${L('Truck','عربية')} ${esc(t.no||'-')}: ${L('slump','سلمب')} ${slumpBad(r.mix,t)?`<b class="rbad">${esc(t.slump)} ⚠</b>`:esc(t.slump||'-')}${tempBad(t)?` · <b class="rbad">${esc(t.temp)}°C ⚠</b>`:''}${t.lw>0?` · <b class="rbad">⚠ ${L(`arrived ${t.lw} min after loading`,`وصلت بعد التحميل بـ ${t.lw} دقيقة`)}</b>`:''}، ${esc(t.cyl||0)} ${L('cylinders','سلندر')}، ${t.checked?L('checked','اتشيكت'):L('not checked','ماتشيكتش')}`).join('<br>')}</p>
    <div>${photos(r)}</div>${locLink(r.loc)}<button data-a="report" data-id="${esc(r.id)}">${L('Site report (PDF)','تقرير الموقع (PDF)')}</button><button data-a="copy" data-id="${esc(r.id)}">${L('Copy message for the group','انسخ رسالة للجروب')}</button>
    ${boss()?`<button data-a="del" data-id="${esc(r.id)}">${armed===r.id?L('Tap again to delete','دوس تاني للمسح'):L('Delete this record','امسح التسجيل ده')}</button>`:''}</div>`).join('')||`<div class="card">${L('No records yet.','مفيش سجلات لسه.')}</div>`);
 }
@@ -334,7 +494,7 @@ function payView(){
   const zero={days:{},units:0,sar:0};
   if(!boss()){const t=all[me.name]||zero;return pick+`<div class="card"><p class="mut">${esc(me.name)} · ${d.toISOString().slice(0,7)}</p><p class="big">${sar(t.sar)}</p><p>${t.units} ${L('sites counted','موقع محسوب')} · ${Object.keys(t.days).length} ${L('days','يوم')}</p>${rule}${days(t)}</div>`}
   const list=db.techs.filter(t=>t.role==='tech');
-  return pick+`<div class="card"><p class="mut">${L('Total for all technicians','إجمالي الفنيين')} · <bdi>${month}</bdi></p><p class="big">${sar(list.reduce((s,t)=>s+(all[t.name]?.sar||0),0))}</p>${rule}</div>`+
+  return pick+`<div class="card"><button class="main" data-a="xlsx">${L('Export this month to Excel','نزّل الشهر ده إكسل')}</button><p class="mut">${L('Total for all technicians','إجمالي الفنيين')} · <bdi>${month}</bdi></p><p class="big">${sar(list.reduce((s,t)=>s+(all[t.name]?.sar||0),0))}</p>${rule}</div>`+
    list.map(t=>{const x=all[t.name]||zero;return `<details class="card"><summary><bdi><b>${esc(t.name)}</b></bdi> · <bdi>${sar(x.sar)}</bdi> · <bdi>${x.units} ${L('sites','موقع')}</bdi></summary>${days(x)}</details>`}).join('');
 }
 function status_(){
@@ -343,30 +503,61 @@ function status_(){
   if(queue.length){s.textContent=queue.length+L(' waiting to be sent',' تسجيل لسه ما اتبعتش');s.className='warn';return}
   s.textContent=syncing?L('Updating…','بيحدّث…'):lastSync?L('Last update ','آخر تحديث ')+fmt(lastSync):'';s.className='mut';
 }
-function hint(){const e=$('#sug');if(!e)return;const q=+draft.qty,rc=draft.rid&&db.recs.find(x=>x.id===draft.rid),s=draft.trucks.reduce((a,t)=>a+(+t.cyl||0),0)+(rc?total(rc):0);e.textContent=q>0?L(`Suggested about ${suggest(q)} cylinders. Recorded: ${s}.`,`المقترح حوالي ${suggest(q)} سلندر. المسجل: ${s}.`):L('Enter the quantity to see a suggested cylinder count.','اكتب الكمية يظهر العدد المقترح للسلندرات.')}
+/* ---------- limits: slump 180 +-40 (cement 350 kg/m3 or less) or 200 +-40 (above 350); temperature over 35 C is rejected ---------- */
+const slumpLim=mix=>{const c=+mix;if(!(c>0))return null;const t=c<=350?180:200;return{lo:t-40,hi:t+40}};
+const slumpBad=(mix,t)=>{const l=slumpLim(mix),v=+t.slump;return !!(l&&t.slump!==''&&t.slump!=null&&(v<l.lo||v>l.hi))};
+const tempBad=t=>t.temp!==''&&t.temp!=null&&+t.temp>35;
+const curMix=()=>{const rc=draft.rid&&db.recs.find(x=>x.id===draft.rid);return rc?rc.mix:draft.mix};
+function limHints(){draft.trucks.forEach((t,i)=>{const el=document.getElementById('lm'+i);if(!el)return;const l=slumpLim(curMix()),sb=slumpBad(curMix(),t),tb=tempBad(t);
+  el.className='lim '+(sb||tb?'rbad':'mut');
+  el.textContent=!l?L('Enter the cement quantity to check the slump limits.','اكتب كمية الأسمنت عشان يتراجع السلمب.'):(sb?L(`Slump out of limits (allowed ${l.lo} to ${l.hi} mm). `,`السلمب برّه الحدود (المسموح ${l.lo} لـ ${l.hi} مم). `):L(`Allowed slump ${l.lo} to ${l.hi} mm. `,`السلمب المسموح ${l.lo} لـ ${l.hi} مم. `))+(tb?L('Temperature over 35 °C: rejected.','الحرارة فوق 35: مرفوضة.'):'')})}
+const curCode=()=>String(draft.code||'').trim();
+const normT=v=>String(v||'').replace(/\s+/g,'').toUpperCase();
+function claimedLoads(){const q=new Set();db.recs.forEach(r=>r.trucks.forEach(t=>t.lid&&q.add(t.lid)));return q}
+function matchLoad(i){const t=draft.trucks[i];if(!t||!t.no||!db.loads.length)return;const arr=tms(t.arr||hhmm(now()),now()),used=claimedLoads();draft.trucks.forEach((x,j)=>{if(j!==i&&x.lid)used.add(x.lid)});
+  const all=db.loads.filter(l=>normT(l.truck)===normT(t.no)&&l.outT>0&&l.outT<=arr+10*6e4&&!used.has(l.id)),c=all.filter(l=>arr-l.outT<=150*6e4);
+  const pref=c.filter(l=>String(l.site)===curCode()),pool=pref.length?pref:c,l=pool.sort((a,b)=>b.outT-a.outT)[0];
+  const setv=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v};
+  if(!l){if(t.lid){t.lid='';t.opr='';t.out='';t.sin=''}const old=all.sort((a,b)=>b.outT-a.outT)[0];t.lw=old?Math.round((arr-old.outT)/6e4):0;hint();keepDraft();return}
+  t.lw=0;t.lid=l.id;t.opr=l.op;t.out=hhmm(l.outT);t.sin=l.slumpIn;t.plant=l.plant;t.batch=hhmm(l.inT);setv('pl'+i,t.plant);setv('bt'+i,t.batch);
+  if(!t.qty){t.qty=String(l.qty);setv('qt'+i,t.qty)}
+  if(!draft.rid){if(!draft.cls&&l.cls){draft.cls=/^\d+$/.test(l.cls)?'C'+l.cls:l.cls;setv('f-cls',draft.cls)}if(!draft.mix&&l.cem){draft.mix=String(l.cem);setv('f-mix',draft.mix)}if(!draft.code&&l.site){draft.code=String(l.site);setv('f-code',draft.code)}if(!draft.cemType&&l.ctype){draft.cemType=l.ctype;setv('f-cemType',draft.cemType)}}
+  hint();keepDraft()}
+function mlHints(){draft.trucks.forEach((t,i)=>{const el=document.getElementById('ml'+i);if(!el)return;const ld=t.lid&&db.loads.find(x=>x.id===t.lid);let s='',bad=false;
+  if(t.lid){s=L(`Loaded ${t.out||''}, plant ${t.plant||'?'}, ${t.opr||''}`,`اتحملت ${t.out||''}، محطة ${t.plant||'؟'}، ${t.opr||''}`);
+   if(ld&&curCode()&&String(ld.site)!==curCode()){bad=true;s+=' · '+L(`The plant code ${ld.site} is not the code you wrote. Check it.`,`كود المحطة ${ld.site} مش نفس الكود اللي كتبته. راجعه.`)}
+   if(t.sin&&t.slump!==''&&t.slump!=null&&!isNaN(+t.sin)){s+=' · '+L(`Slump loss ${+t.sin-+t.slump} mm`,`فقد السلمب ${+t.sin-+t.slump} مم`)}
+   const al=db.alerts.filter(a=>a.lid===t.lid&&a.by===me.name).sort((a,b)=>b.at-a.at)[0];if(al)s+=' · '+L(`Reported ${al.kind}, ${al.seen?'seen '+hhmm(al.seen):'not seen yet'}`,`اتبلّغ (${al.kind})، ${al.seen?'اتشاف '+hhmm(al.seen):'لسه ما اتشافش'}`)}
+  else if(t.lw>0){bad=true;const h=Math.floor(t.lw/60),mi=t.lw%60;s=L(`Warning: the last load of this truck left the plant ${h} h ${mi} min before it arrived. That is more than 150 minutes, which is unusual. Check the truck number and arrival time.`,`تنبيه: آخر تحميلة للعربية دي خرجت من المحطة قبل وصولها بـ ${h} ساعة و${mi} دقيقة. ده أكتر من 150 دقيقة وده غريب. راجع رقم العربية ووقت الوصول.`)}
+  else if(t.no&&db.loads.length)s=L('No plant load found for this truck. Enter the plant number and batch time yourself.','مفيش تحميلة من المحطة للعربية دي. اكتب رقم المحطة ووقت الخلط بنفسك.');
+  el.className='lim '+(bad?'rbad':'mut');el.textContent=s;const ab=document.getElementById('alb'+i);if(ab)ab.hidden=!t.lid})}
+function hint(){limHints();mlHints();const e=$('#sug');if(!e)return;const q=+draft.qty,rc=draft.rid&&db.recs.find(x=>x.id===draft.rid),s=draft.trucks.reduce((a,t)=>a+(+t.cyl||0),0)+(rc?total(rc):0);e.textContent=q>0?L(`Suggested about ${suggest(q)} cylinders. Recorded: ${s}.`,`المقترح حوالي ${suggest(q)} سلندر. المسجل: ${s}.`):L('Enter the quantity to see a suggested cylinder count.','اكتب الكمية يظهر العدد المقترح للسلندرات.')}
 function render(){
   const m=$('main');m.dir=L('ltr','rtl');m.lang=lang;
   $('#h1').textContent=L('Site samples tracker','متابعة عينات الموقع');$('#lang').textContent=L('عربي','English');status_();
   $('#who').innerHTML=me?`<button data-a="logout">${esc(me.name)} · ${L('Sign out','خروج')}</button>`:'';
   if(!me){$('#nav').innerHTML='';$('#view').innerHTML=loginView();return}
-  const T=[['team',boss()?L('Team','الفنيين'):L('My status','حالتي')]];
-  if(boss())T.push(['recs',L('Records','السجلات')],['daily',L('Daily report','تقرير يومي')],['pay',L('Payments','المستحقات')]);
-  else if(collector())T.push(['pick',L('Pickup','الاستلام')]);
+  const T=operator()?[['oload',L('Loading','التحميل')],['oshift',L('My shift','وردتي')]]:[['team',boss()?L('Team','الفنيين'):L('My status','حالتي')]];
+  if(boss())T.push(['recs',L('Records','السجلات')],['daily',L('Daily report','تقرير يومي')],['breaks',L('Breaks','جدول الكسر')+(dueCount()?` (${dueCount()})`:'')],['plants',L('Plants','المحطات')],['pay',L('Payments','المستحقات')]);
+  else if(operator()){}
+  else if(collector())T.push(['pick',L('Pickup','الاستلام')],['breaks',L('Breaks','جدول الكسر')+(dueCount()?` (${dueCount()})`:'')]);
   else T.push(['pour',L('New pour','صبة جديدة')],['pay',L('My pay','مستحقاتي')]);
-  if(!T.some(([k])=>k===tab))tab='team';
+  if(!T.some(([k])=>k===tab))tab=T[0][0];
   $('#nav').innerHTML=T.map(([k,l])=>`<button data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
-  $('#view').innerHTML={team:teamView,pour:pourView,pick:pickView,recs:recsView,daily:dailyView,pay:payView}[tab]();hint();
+  $('#view').innerHTML=healthBar()+{team:teamView,pour:pourView,pick:pickView,recs:recsView,daily:dailyView,breaks:breaksView,plants:plantsView,oload:oloadView,oshift:oshiftView,pay:payView}[tab]();hint();alertBox();
 }
 
 document.addEventListener('input',e=>{if(e.target.id==='note'){note=e.target.value;return}const d=e.target.dataset;
   if(d.co){draft.co=draft.co.filter(n=>n!==d.co);if(e.target.checked)draft.co.push(d.co);keepDraft();return}
   if(!d.k)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;(d.t!=null?draft.trucks[d.t]:draft)[d.k]=v;
-  if(d.t!=null&&d.k!=='arr'&&!draft.trucks[d.t].arr){const tr=draft.trucks[d.t];tr.arr=hhmm(now());const el=document.getElementById('ar'+d.t);if(el)el.value=tr.arr}
+  if(d.t!=null&&d.k!=='arr'&&!draft.trucks[d.t].arr){const tr=draft.trucks[d.t];tr.arr=hhmm(now());if(!tr.st)tr.st=tr.arr;const el=document.getElementById('ar'+d.t);if(el)el.value=tr.arr;const e2=document.getElementById('st'+d.t);if(e2)e2.value=tr.st}
   hint();keepDraft()});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('more')){const i=+d.dataset.i;d.open?moreOpen.add(i):moreOpen.delete(i)}},true);
 document.addEventListener('change',e=>{const i=e.target.dataset.photo,pk=e.target.dataset.pk||'photo',f=e.target.files?.[0];if(i==null||!f)return;const t=draft.trucks[i],img=new Image(),u=URL.createObjectURL(f);
-  img.onload=()=>{const k=Math.min(1,560/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);t[pk]=c.toDataURL('image/jpeg',.55);if(!t.arr)t.arr=hhmm(now());URL.revokeObjectURL(u);saveDraft();render()};
+  img.onload=()=>{const k=Math.min(1,560/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);t[pk]=c.toDataURL('image/jpeg',.55);if(!t.arr){t.arr=hhmm(now());if(!t.st)t.st=t.arr}URL.revokeObjectURL(u);saveDraft();render()};
   img.onerror=()=>say(L('Could not read that photo. Try another one.','الصورة ما اتقرتش. جرب صورة تانية.'));img.src=u});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.t!=null&&(d.k==='no'||d.k==='arr'))matchLoad(+d.t);if(d.k==='code'&&d.t==null)draft.trucks.forEach((_,i)=>matchLoad(i));if(d.ol==='site')olAutofill()});
+document.addEventListener('input',e=>{const k=e.target.dataset.ol;if(!k)return;ol[k]=e.target.value;if(k==='inS')ol.ref=ol.ref||now();store('ol',ol)});
 async function getNames(){try{const r=await call({action:'names'});if(r.names){names=r.names;store('names',names);if(!me)render()}}catch(e){if(!names.length)say(L('No connection. Connect to the internet to sign in the first time.','مفيش نت. أول دخول لازم يكون والنت شغال.'))}}
 function saveTrucks(){if(!draft.site?.trim()||!(+draft.qty>0))return say(L('Enter the site name and quantity first.','اكتب اسم الموقع والكمية الأول.'));
     const fresh=draft.trucks.filter(isFilled);const meta={};META.forEach(k=>{const v=String(draft[k]||'').trim();if(v)meta[k]=v});
@@ -376,14 +567,14 @@ function saveTrucks(){if(!draft.site?.trim()||!(+draft.qty>0))return say(L('Ente
       if(t.checked&&!t.photo){$('#ph'+i)?.focus();return say(L(`Truck ${nm}: a checked truck needs the slump photo.`,`عربية ${nm}: العربية اللي اتشيكت لازم صورة السلمب.`))}
       if(+t.cyl>0&&!t.cph){$('#cp'+i)?.focus();return say(L(`Truck ${nm}: take a photo of the cylinders made from this truck.`,`عربية ${nm}: صوّر السلندرات اللي اتعملت من العربية دي.`))}}
     fresh.forEach(t=>{t.tid=t.tid||'t'+now()+Math.random().toString(36).slice(2,6)});
-    if(!draft.rid){const mt=tech(me.name),dep=mt&&mt.depart&&now()-mt.depart<24*H?mt.depart:0;const id='r'+now()+'-'+Math.random().toString(36).slice(2,6);
-      act({type:'pour',rec:{id,site:draft.site.trim(),code:(draft.code||'').trim(),cls:draft.cls||'',mix:draft.mix||'',qty:+draft.qty,loc:draft.loc||'',co:[...draft.co],meta:{...meta,...(dep?{depart:dep}:{})},trucks:fresh}});draft.rid=id}
+    if(!draft.rid){const mt=tech(me.name),last=Math.max(0,...db.recs.filter(x=>x.by===me.name||(x.co||[]).includes(me.name)).map(x=>x.made)),sarr=mt&&mt.s==='site'&&mt.since>last&&now()-mt.since<24*H?mt.since:0,dep=(mt&&mt.depart>last&&now()-mt.depart<24*H?mt.depart:0)||sarr;const id='r'+now()+'-'+Math.random().toString(36).slice(2,6);
+      act({type:'pour',rec:{id,site:draft.site.trim(),code:(draft.code||'').trim(),cls:draft.cls||'',mix:draft.mix||'',qty:+draft.qty,loc:draft.loc||'',co:[...draft.co],meta:{...meta,...(dep?{depart:dep}:{}),...(sarr?{siteArr:sarr}:{})},trucks:fresh}});draft.rid=id}
     else act({type:'addtrucks',id:draft.rid,trucks:fresh,qty:+draft.qty,co:[...draft.co],loc:draft.loc||'',meta});
     draft.trucks=[blank()];moreOpen.clear();saveDraft();render();
     const rc=db.recs.find(x=>x.id===draft.rid),c=rc?rc.trucks.length:fresh.length;
     say(L(`Saved. ${c} trucks on this site so far.`,`اتحفظت. ${c} عربية في الموقع لحد دلوقتي.`))
   return true}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const{tab:t,a,id,s,n}=b.dataset;say('');if(!['newsite','open','del'].includes(a))armed='';
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const{tab:t,a,id,s,n}=b.dataset;say('');if(!['newsite','open','del','oldel','oconfirm','shiftstart'].includes(a))armed='';
   if(a==='lang'){lang=L('ar','en');store('lang',lang);render();return}
   if(t){tab=t;note='';armed='';render();sync();return}
   if(a==='demologin'){me={name:n,role:n===BOSS?'manager':tech(n).role};store('demo-me',me);tab='team';draft=getDraft(n);render()}
@@ -398,8 +589,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(a==='atplant'){act({type:'atplant',name:n});render()}
   if(a==='add'){const v=$('#newname').value.trim(),pin=$('#newpin').value.trim();if(!v||v===BOSS||v.includes(',')||tech(v))return say(L('Enter a new, unused name.','اكتب اسم جديد مش مستخدم.'));
     if(!/^\d{4,8}$/.test(pin))return say(L('The PIN needs 4 to 8 digits.','الرقم السري من 4 لـ 8 أرقام.'));act({type:'add',name:v,pin});render()}
-  if(a==='truck'){draft.trucks.push(blank());keepDraft();render()}
-  if(a==='now'){const k=b.dataset.k,i=+b.dataset.t,tr=draft.trucks[i];tr[k]=hhmm(now());if(!tr.arr)tr.arr=tr[k];keepDraft();render()}
+  if(a==='truck'){const nb=blank(),lt=draft.trucks[draft.trucks.length-1];if(lt&&lt.plant)nb.plant=lt.plant;draft.trucks.push(nb);keepDraft();render()}
+  if(a==='now'){const k=b.dataset.k,i=+b.dataset.t,tr=draft.trucks[i];tr[k]=hhmm(now());if(k!=='batch'&&!tr.arr)tr.arr=tr[k];keepDraft();render()}
   if(a==='report')showReport(id);
   if(a==='reportclose')closeReport();
   if(a==='print'){try{window.print()}catch(err){alert(L('Printing is not available here. Open the app in Chrome or Safari.','الطباعة مش متاحة هنا. افتح التطبيق من Chrome أو Safari.'))}}
@@ -414,6 +605,27 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(a==='step'){act({type:'step',id,step:s});render()}
   if(a==='del'){if(armed!==id){armed=id;render();return}armed='';act({type:'delete',id});render()}
   if(a==='month'){month=s;render()}
+  if(a==='bresult'){const d=b.dataset,el=document.getElementById(`bv-${d.id}-${d.tid}-${d.age}`),vals=(el?el.value:'').split(/[\s,;،]+/).map(Number).filter(v=>v>0&&v<200);
+    if(el&&el.value.trim()&&!vals.length)return say(L('Enter the strength as a number, like 42.5','اكتب المقاومة كرقم، زي 42.5'));
+    act({type:'result',id:d.id,tid:d.tid,age:+d.age,vals});render();say(vals.length?L('Result saved.','النتيجة اتحفظت.'):L('Result cleared.','النتيجة اتمسحت.'))}
+  if(a==='xlsx')exportMonth(b);
+  if(a==='al'){const i=+b.dataset.t,t=draft.trucks[i],kind=s,nt=(document.getElementById('an'+i)||{}).value||'';if(!t||!t.lid)return;if(kind==='other'&&!nt.trim())return say(L('Write a short note for "Other".','اكتب ملاحظة قصيرة لـ "غير كده".'));
+    act({type:'alert',id:'a'+now()+Math.random().toString(36).slice(2,6),lid:t.lid,kind,note:nt.trim()});hint();say(L(`Sent to ${t.opr}.`,`اتبعت لـ ${t.opr}.`))}
+  if(a==='olstart')olStart();
+  if(a==='olfinish')olFinish();
+  if(a==='shiftstart'){if(armed!=='ss'){armed='ss';return say(L('Tap again to start your shift now.','دوس تاني عشان تبدأ ورديتك دلوقتي.'))}armed='';act({type:'shiftstart',id:'s'+now()+Math.random().toString(36).slice(2,6)});render();say(L('Shift started.','الوردية بدأت.'))}
+  if(a==='olnew'){ol=olBlank(null);store('ol',ol);render()}
+  if(a==='oledit'){const x=db.loads.find(v=>v.id===id);if(x&&!x.confirmed){ol={id:x.id,ref:x.inT,inS:hhmm(x.inT),outS:x.outT?hhmm(x.outT):'',site:x.site,truck:x.truck,pump:x.pump,loc:x.loc,qty:String(x.qty),cls:x.cls,cem:x.cem,ctype:x.ctype||'OPC',sp:x.sp,rp:x.rp,water:x.water,slumpIn:x.slumpIn,remark:x.remark};store('ol',ol);render();scrollTo(0,0)}}
+  if(a==='oldel'){if(armed!=='ol'+id){armed='ol'+id;return say(L('Tap again to delete this truck.','دوس تاني عشان تمسح العربية دي.'))}armed='';act({type:'loaddel',id});render();say('')}
+  if(a==='oconfirm'){if(db.loads.some(x=>x.op===me.name&&x.day===s&&!x.outT))return say(L('A truck is still loading. Press Finish loading first.','فيه عربية لسه بتتحمّل. دوس انتهى التحميل الأول.'),true);if(armed!=='oc'+s){armed='oc'+s;return say(L('Tap again to confirm your total for this shift.','دوس تاني عشان تأكد إجمالي ورديتك.'))}armed='';act({type:'confirm',day:s});render();say(L('Shift total confirmed.','إجمالي الوردية اتأكد.'))}
+  if(a==='oprint'){const rows=db.loads.filter(x=>x.op===me.name&&x.day===s);showPlant(s,me.plant||(rows[0]&&rows[0].plant)||'',me.name,rows)}
+  if(a==='aseen'){act({type:'seen',id});alertBox();render()}
+  if(a==='pnav'){const cur=pdPick||curPlantDay();pdPick=+s?new Date(new Date(cur+'T00:00:00Z').getTime()+(+s)*864e5).toISOString().slice(0,10):'';render()}
+  if(a==='pmonth'){const cur=pdPick||curPlantDay(),d=new Date(cur.slice(0,7)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+(+s));pdPick=d.toISOString().slice(0,10);render()}
+  if(a==='pprint'){const d=b.dataset;const rows=plantRows().filter(x=>x.day===d.day&&x.op===d.op);showPlant(d.day,d.plant,d.op,rows)}
+  if(a==='preopen'){act({type:'reopen',day:b.dataset.day,name:b.dataset.op});render()}
+  if(a==='snav'){const cur=shDay||cal(now());shDay=+s?addDays(cur,+s):'';render()}
+  if(a==='sopen')showHtmlReport('Cylinder sheet '+(shDay||cal(now())),sampHTML(shDay||cal(now())));
   if(a==='dnav'){const cur=dayPick||dayOf(now());dayPick=+s?new Date(new Date(cur+'T00:00:00Z').getTime()+(+s)*864e5).toISOString().slice(0,10):'';render()}
   if(a==='dopen')showDaily(dayPick||dayOf(now()));
   if(a==='copy'){const r=db.recs.find(x=>x.id===id),x=`${L('Samples','عينات')}: ${r.site} (${r.code||'-'})\n${r.cls||''} - ${r.qty} m3 - ${total(r)} ${L('cylinders','سلندر')}\n${L('Sampled','وقت العمل')}: ${fmt(r.made)} - ${r.by}\n${r.loc||''}`;
@@ -421,7 +633,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 });
 render();
 addEventListener('pagehide',saveDraft);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft()});
-if(LIVE){if(me)sync();else getNames();addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(sync,45000)}
+if(LIVE){if(me)sync();else getNames();addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(()=>{if(operator()||now()-lastSync>=40000)sync()},15000)}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body></html>

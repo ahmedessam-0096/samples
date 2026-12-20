@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
-<style>
+<style>.locred{color:#d90000;font-weight:800;font-size:18px}
 /* layout: single phone column, tabs per task */
 :root{--bg:#eef1f2;--card:#fff;--fg:#17242b;--mut:#5b6b73;--line:#cfd8dc;--accent:#0b6e75;--on:#fff;--ok:#1f7a45;--warn:#9a6200;--bad:#b3261e}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181c;--card:#1a252b;--fg:#e6edef;--mut:#9db0b8;--line:#33444d;--accent:#4fc0c7;--on:#06262a;--ok:#6fd297;--warn:#f0b755;--bad:#ff8a80;color-scheme:dark}}
@@ -121,7 +121,7 @@ const slim=()=>({techs:db.techs,loads:db.loads||[],alerts:db.alerts||[],shifts:d
 const persist=()=>{const a=store(LIVE?'db':'demo',slim()),b=store('queue',queue);if(!a||!b)say(L('Phone storage is full. Connect to the internet now so nothing is lost.','مساحة الموبايل مليانة. افتح النت الآن عشان لا يوجد حاجة تضيع.'),true)};
 const labOf=r=>String((r.meta&&r.meta.lab)||'');
 const tech=n=>db.techs.find(t=>t.name===n);
-const boss=()=>me?.role==='manager', lab=()=>me?.role==='lab', collector=()=>me?.role==='collector', operator=()=>me?.role==='operator';
+const ro=()=>me?.name==='Shehabi', own=()=>me?.role==='manager'&&!ro(), boss=()=>me?.role==='manager', lab=()=>me?.role==='lab', collector=()=>me?.role==='collector', operator=()=>me?.role==='operator';
 const pday=t=>new Date(t+9*H).toISOString().slice(0,10),dmy=d=>String(d).split('-').reverse().join('-'),shiftOf=t=>{const h=+hhmm(t).slice(0,2);return h>=8&&h<20?'Day':'Night'};
 const openShift=n=>(db.shifts||[]).filter(s=>s.op===n&&!s.end).sort((a,b)=>b.start-a.start)[0];
 const shAll=()=>{const m=new Map();[...(monthLoads.shifts||[]),...(db.shifts||[])].forEach(s=>m.set(s.id,s));return [...m.values()]};
@@ -232,12 +232,12 @@ function loginView(){
 function teamView(){
   const mine=tech(me.name), samplers=db.techs.filter(t=>t.role==='tech'), q=samplers.filter(t=>t.s==='plant').sort((a,b)=>a.since-b.since);
   const mineCard=mine?`<div class="card"><h2>${L('My status','حالتي')}</h2><label>${L('Site or truck no.','اسم الموقع أو رقم الخلاطة')}<input id="note" value="${esc(note)}"></label><div class="two">${Object.keys(ST).map(k=>`<button data-a="me" data-s="${k}" aria-pressed="${mine.s===k}">${ST[k]}</button>`).join('')}</div></div>`:'';
-  const dispatch=boss()?`<div class="card"><h2>${L('Send a technician','أرسل فني')}</h2><label>${L('Next site','الموقع الجاي')}<input id="note" value="${esc(note)}"></label><button class="main" data-a="send" data-n="${esc(q[0]?.name||'')}" ${q.length?'':'disabled'}>${q.length?L('Send ','أرسل ')+esc(q[0].name):L('Nobody at the plant','لا يوجد أحد في المصنع')}</button></div>`:'';
-  const line=(t,i)=>`<div class="row"><div><b>${i!=null?i+1+' - ':''}<bdi>${esc(t.name)}</bdi></b><p class="mut">${t.note?'<bdi>'+esc(t.note)+'</bdi> · ':''}<bdi>${ago(t.since)}</bdi></p></div>${boss()?`<div class="btns">${t.role==='tech'?`<button data-a="techrecs" data-n="${esc(t.name)}">${L('His records','سجلاته')}</button>`:''}${t.s==='plant'?`<button data-a="send" data-n="${esc(t.name)}">${L('Send','أرسل')}</button>`:`<button data-a="atplant" data-n="${esc(t.name)}">${L('Back at plant','رجع المصنع')}</button>`}</div>`:''}</div>`;
+  const dispatch=own()?`<div class="card"><h2>${L('Send a technician','أرسل فني')}</h2><label>${L('Next site','الموقع الجاي')}<input id="note" value="${esc(note)}"></label><button class="main" data-a="send" data-n="${esc(q[0]?.name||'')}" ${q.length?'':'disabled'}>${q.length?L('Send ','أرسل ')+esc(q[0].name):L('Nobody at the plant','لا يوجد أحد في المصنع')}</button></div>`:'';
+  const line=(t,i)=>`<div class="row"><div><b>${i!=null?i+1+' - ':''}<bdi>${esc(t.name)}</bdi></b><p class="mut">${t.note?'<bdi>'+esc(t.note)+'</bdi> · ':''}<bdi>${ago(t.since)}</bdi></p></div>${boss()?`<div class="btns">${t.role==='tech'?`<button data-a="techrecs" data-n="${esc(t.name)}">${L('His records','سجلاته')}</button>`:''}${ro()?'':t.s==='plant'?`<button data-a="send" data-n="${esc(t.name)}">${L('Send','أرسل')}</button>`:`<button data-a="atplant" data-n="${esc(t.name)}">${L('Back at plant','رجع المصنع')}</button>`}</div>`:''}</div>`;
   const group=(s,list,num)=>`<div class="card"><h2>${ST[s]} (${list.length})</h2>${list.map((t,i)=>line(t,num?i:null)).join('')||`<p class="mut">${L('None','لا يوجد')}</p>`}</div>`;
   return mineCard+dispatch+group('plant',q,true)+['back','onway','site'].map(s=>group(s,samplers.filter(t=>t.s===s))).join('')+
-   db.techs.filter(t=>t.role==='collector').map(t=>`<div class="card"><h2>${L('Cylinder pickup','استلام السلندرات')}</h2><div class="row"><div><b>${esc(t.name)}</b><p class="mut">${ST[t.s]||''}${t.note?' · '+esc(t.note):''} · ${ago(t.since)}</p></div>${boss()&&t.s!=='plant'?`<button data-a="atplant" data-n="${esc(t.name)}">${L('Back at plant','رجع المصنع')}</button>`:''}</div></div>`).join('')+
-   (boss()?`<div class="card"><h2>${L('Add technician','إضافة فني')}</h2><div class="two"><label>${L('Name','الاسم')}<input id="newname"></label><label>${L('PIN (4 digits)','رقم سري (4 أرقام)')}<input id="newpin" inputmode="numeric"></label></div><button data-a="add">${L('Add','إضافة')}</button></div>`:'');
+   db.techs.filter(t=>t.role==='collector').map(t=>`<div class="card"><h2>${L('Cylinder pickup','استلام السلندرات')}</h2><div class="row"><div><b>${esc(t.name)}</b><p class="mut">${ST[t.s]||''}${t.note?' · '+esc(t.note):''} · ${ago(t.since)}</p></div>${own()&&t.s!=='plant'?`<button data-a="atplant" data-n="${esc(t.name)}">${L('Back at plant','رجع المصنع')}</button>`:''}</div></div>`).join('')+
+   (own()?`<div class="card"><h2>${L('Add technician','إضافة فني')}</h2><div class="two"><label>${L('Name','الاسم')}<input id="newname"></label><label>${L('PIN (4 digits)','رقم سري (4 أرقام)')}<input id="newpin" inputmode="numeric"></label></div><button data-a="add">${L('Add','إضافة')}</button></div>`:'');
 }
 function pourView(){
   const locked=!!draft.rid, rec=locked&&db.recs.find(x=>x.id===draft.rid);
@@ -529,7 +529,7 @@ document.addEventListener('change',e=>{const d=e.target.dataset;if(d&&d.edt!=nul
 function pickView(){
   const list=db.recs.filter(r=>!r.demold).sort((a,b)=>a.made-b.made);
   const btn=r=>{const s=!r.picked?['picked',L('I collected the cylinders','استلمت العينات')]:!r.arrived?['arrived',L('Arrived at lab','وصلت المعمل')]:['demold',L('Demoulded','تم الفك')];return `<button class="main" data-a="step" data-s="${s[0]}" data-id="${esc(r.id)}">${s[1]}</button>`};
-  return list.length?list.map(r=>`<div class="card">${head(r)}<p>${L('Made','اتعملت')} ${fmt(r.made)} · ${esc(r.by)} · ${L('age','بقالها')} <b>${hrs(r.made,now())} ${L('h','ساعة')}</b></p>${locLink(r.loc)}${btn(r)}</div>`).join(''):`<div class="card">${L('No samples waiting.','لا يوجد عينات مستنية.')}</div>`;
+  return list.length?list.map(r=>`<div class="card"><h2><bdi>${esc(capW(r.site))}</bdi></h2>${(r.meta&&r.meta.locText)?`<p class="locred"><bdi>${esc(capW(r.meta.locText))}</bdi></p>`:''}<p><b><bdi>${esc([r.by,...(r.co||[])].join(' + '))}</bdi></b>${(r.meta&&r.meta.structure)?` · <bdi>${esc(cap1(r.meta.structure))}</bdi>`:''} · ${total(r)} ${L('cylinders','سلندر')}</p><p>${L('Made','اتعملت')} ${fmt(r.made)} · ${L('age','بقالها')} <b>${hrs(r.made,now())} ${L('h','ساعة')}</b></p>${locLink(r.loc)}${btn(r)}</div>`).join(''):`<div class="card">${L('No samples waiting.','لا يوجد عينات مستنية.')}</div>`;
 }
 function recsView(){
   const n=f=>db.recs.filter(f).length;
@@ -539,7 +539,7 @@ function recsView(){
    <p>${L('Sampled','الصب')}: ${fmt(r.made)} (${esc([r.by,...(r.co||[])].join(' + '))})${r.picked?`<br>${L('Collected','الاستلام')}: ${fmt(r.picked)} · ${L('after','بعد')} ${hrs(r.made,r.picked)} ${L('h','ساعة')} (${esc(r.pickedBy)})`:''}${r.arrived?`<br>${L('At lab','المعمل')}: ${fmt(r.arrived)} · ${L('transport','النقل')} ${hrs(r.picked||r.arrived,r.arrived)} ${L('h','ساعة')}`:''}${r.demold?`<br>${L('Demoulded','الفك')}: ${fmt(r.demold)} · ${L('age','العمر')} ${hrs(r.made,r.demold)} ${L('h','ساعة')}`:''}</p>
    <p class="mut">${r.trucks.map(t=>`${L('Truck','خلاطة')} ${esc(t.no||'-')}: ${L('slump','سلمب')} ${slumpBad(r.mix,t)?`<b class="rbad">${esc(t.slump)} ⚠</b>`:esc(t.slump||'-')}${tempBad(t)?` · <b class="rbad">${esc(t.temp)}°C ⚠</b>`:''}${t.lw>0?` · <b class="rbad">⚠ ${L(`arrived ${t.lw} min after loading`,`وصلت بعد التحميل بـ ${t.lw} دقيقة`)}</b>`:''}، ${esc(t.cyl||0)} ${L('cylinders','سلندر')}، ${t.checked?L('checked','اتفحصت'):L('not checked','ماتفحصتش')}`).join('<br>')}</p>
    <div>${photos(r)}</div>${locLink(r.loc)}<button data-a="report" data-id="${esc(r.id)}">${L('Site report (PDF)','تقرير الموقع (PDF)')}</button><button data-a="copy" data-id="${esc(r.id)}">${L('Copy message for the group','انسخ رسالة للجروب')}</button>
-   ${boss()?`<button class="main" data-a="redit" data-id="${esc(r.id)}">${L('Edit / fix this record','عدّل / صلّح التسجيل')}</button>${r.meta&&r.meta.edited?`<p class="mut">${L('Edited by','اتعدّل بواسطة')} ${esc(r.meta.editedBy||'')} · ${fmt(r.meta.edited)}</p>`:''}<button data-a="del" data-id="${esc(r.id)}">${armed===r.id?L('Tap again to delete','اضغط مرة أخرى للمسح'):L('Delete this record','احذف التسجيل ده')}</button>`:''}</div>`).join('')||`<div class="card">${L('No records yet.','لا يوجد سجلات لسه.')}</div>`);
+   ${own()?`<button class="main" data-a="redit" data-id="${esc(r.id)}">${L('Edit / fix this record','عدّل / صلّح التسجيل')}</button>${r.meta&&r.meta.edited?`<p class="mut">${L('Edited by','اتعدّل بواسطة')} ${esc(r.meta.editedBy||'')} · ${fmt(r.meta.edited)}</p>`:''}<button data-a="del" data-id="${esc(r.id)}">${armed===r.id?L('Tap again to delete','اضغط مرة أخرى للمسح'):L('Delete this record','احذف التسجيل ده')}</button>`:''}</div>`).join('')||`<div class="card">${L('No records yet.','لا يوجد سجلات لسه.')}</div>`);
 }
 function payView(){
   const all=earnings(db.recs,month), d=new Date(month+'-01T00:00:00Z'), cur=dayOf(now()).slice(0,7);
@@ -593,12 +593,12 @@ function render(){
   $('#h1').textContent=L('Site samples tracker','متابعة عينات الموقع');$('#lang').textContent=L('عربي','English');status_();
   $('#who').innerHTML=me?`<button data-a="logout">${esc(me.name)} · ${L('Sign out','خروج')}</button>`:'';
   if(!me){$('#nav').innerHTML='';$('#view').innerHTML=loginView();return}
-  const T=operator()?[['oload',L('Loading','التحميل')],['oshift',L('My shift','وردتي')]]:lab()?[['lcode',L('Sample codes','ترقيم العينات')],['lres',L('Compressive strength results','نتايج مقاومة الضغط')]]:[['team',boss()?L('Team','الفنيين'):L('My status','حالتي')]];
+  const T=operator()?[['oload',L('Loading','التحميل')],['oshift',L('My shift','وردتي')]]:lab()?[['lcode',L('Sample codes','ترقيم العينات')],['lres',L('Compressive strength results','نتايج مقاومة الضغط')]]:collector()?[['pick',L('Pickup','الاستلام')]]:[['team',boss()?L('Team','الفنيين'):L('My status','حالتي')]];
   if(boss())T.push(['recs',L('Records','السجلات')],['daily',L('Daily report','تقرير يومي')],['breaks',L('Compressive tests','جدول اختبار الضغط')+(dueCount()?` (${dueCount()})`:'')],['plants',L('Plants','المحطات')],['lcode',L('Lab codes','أكواد المعمل')],['lres',L('Compressive strength results','نتايج مقاومة الضغط')],['pay',L('Payments','المستحقات')]);
   else if(operator()||lab()){}
-  else if(collector())T.push(['pick',L('Pickup','الاستلام')],['breaks',L('Compressive tests','جدول اختبار الضغط')+(dueCount()?` (${dueCount()})`:'')]);
+  else if(collector()){}
   else T.push(['pour',L('New pour','صب جديدة')],['pay',L('My pay','مستحقاتي')]);
-  if(tab==='redit'&&(!boss()||!ed))tab='recs';if(tab!=='redit'&&!T.some(([k])=>k===tab))tab=T[0][0];
+  if(tab==='redit'&&(!own()||!ed))tab='recs';if(tab!=='redit'&&!T.some(([k])=>k===tab))tab=T[0][0];
   $('#nav').innerHTML=T.map(([k,l])=>`<button data-tab="${k}" aria-selected="${k===tab||(k==='recs'&&tab==='redit')}">${l}</button>`).join('');
   $('#view').innerHTML=healthBar()+{team:teamView,pour:pourView,pick:pickView,recs:recsView,daily:dailyView,breaks:breaksView,plants:plantsView,oload:oloadView,oshift:oshiftView,lcode:lcodeView,lres:lresView,redit:reditView,pay:payView}[tab]();hint();alertBox();
 }
